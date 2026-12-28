@@ -53,7 +53,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #1d1814;outline-offset:2p
 .tall.small .past{grid-template-columns:1fr;gap:9px}.tall.small .past :is(h3,.role){display:inline}.tall.small .past h3{margin-right:.4em}.tall.small .past br{display:none}
 .tall.small nav{gap:11px}.tall nav button:last-child{margin-left:auto}
 .tall.small article :is(.past,.edu){font-size:clamp(12px,1.82vh,14px);line-height:1.24}.small:not(.tall) .edu{font-size:11.8px;line-height:1.2;margin-top:7px}
-html:not(.tall) article section ul.four:has(.then){grid-template-columns:.84fr 1.08fr .98fr 1.62fr}
+html:not(.tall) article section ul.full{grid-template-columns:1.04fr 1.04fr .84fr 1.36fr;gap:0 30px}html:not(.small) article section ul.full{font-size:max(min(16.6px,2.3vh),min(2.04vh,1.15vw,23.4px));line-height:1.27;margin-top:min(18px,1.9vh)}
+/* too much for one side of a phone: it is written on both */
+.nx{display:none}.ink.split section:not(.over) .nx:not(.bk),.ink.split section.over .bk{display:inline}
+.ink.split section:not(.over) ul.full>li:nth-child(n+3),.ink.split section.over ul.full>li:nth-child(-n+2){display:none}.ink.split:not(.tall) article section ul.full{grid-template-columns:1fr 1fr}.ink.split:not(.tall) article section.over ul.full{grid-template-columns:.8fr 1.5fr}
+.ink.small.split:not(.tall) section.over:has(.full) .lead{display:none}
 @media(max-width:375px){.tall.small nav{gap:9px;font-size:12.6px}}
 @media(max-width:350px){.small body{font-size:13px}.tall.small nav{gap:7px;font-size:11.6px}}
 .flat,.flat body{height:auto;overflow:auto;touch-action:auto}.flat :is(canvas,nav){display:none}
@@ -83,11 +87,11 @@ html:not(.tall) .say{padding-bottom:8px}
 <li><h3><a href="#work/autotealic">Autotealic</a></h3><p>Type a mood, get songs. There’s a whole studio in there too.</p></li>
 <li><h3><a href="#work/zomato">Zomato reviews</a></h3><p>Why people leave stars and never write anything.</p></li>
 <li><h3><a href="#work/history">History Shorts</a></h3><p>Type a history topic, get a short video with real sources.</p></li></ul>
-<section id="p-autotealic" data-word="Music" data-deep="01010" data-short="Music 01010" hidden><p class="lead">Type a mood, get songs. There’s a whole studio in there too.</p><p class="when"><b>Autotealic</b> Oct 2026 to now. Solo.</p><ul class="four">
-<li><h3>The problem</h3> <p>Genres don’t help when what you want is “dreampop but louder”. So I made a search that works that way.</p></li>
-<li><h3>What I did</h3> <p>Came up with the search, designed every screen, tested every release and worked out why previews wouldn’t play in India. Then 21 friends tried old against new, blind.</p></li>
-<li><h3>One decision</h3> <p>I turned off search across all music. The data source went paid-only and the results were weak, so it’s just my library for now.</p></li>
-<li><h3>What happened</h3> <p>15 of 21 friends picked the new search. Small test, but I’ll take it. The first load also went from 13.7 MB to 2.9 MB.</p><div class="then"><h3>The studio</h3> <p>A sampler, a stem splitter, a full studio and a visual synth, all in the browser. Songs get split on your own device, so your audio never gets uploaded.</p></div></li></ul><p class="go"><a href="https://autotealic.studio" target="_blank" rel="noopener">Open Autotealic</a><a href="#work">All work</a></p></section>
+<section id="p-autotealic" data-word="Music" data-deep="01010" data-short="Music 01010" hidden><p class="lead">Type a mood, get songs. There’s a whole studio in there too.</p><p class="when"><b>Autotealic</b> Oct 2026 to now. Solo.</p><ul class="four full">
+<li><h3>The problem</h3> <p>Genres don’t help when what you want is “dreampop but louder”. So I made a search that works that way.</p><div class="then"><h3>What I did</h3> <p>Came up with the idea, directed the design of every screen and decided what shipped. When previews wouldn’t play in India, I dug through Apple’s raw results until I found out why.</p></div></li>
+<li><h3>How it works</h3> <p>A small language model runs in your browser and finds the closest songs. Then a bigger AI picks the best 8. If that part fails, you still get results.</p><div class="then"><h3>One decision</h3> <p>I turned off search across all music. The data source went paid-only and the results were weak, so now it’s my library or yours.</p></div></li>
+<li><h3>What happened</h3> <p>21 friends tried my AI search against the old tag search, blind. 15 picked the AI one. Small test, but I’ll take it. I’ve rebuilt the search since. The first page load also went from 13.7 MB to 2.9 MB.</p></li>
+<li><h3>Your library</h3> <p>Bring a file of your songs from Spotify, Apple Music or a plain text list, then search them by mood. The file stays in your browser. Only your search and the 25 closest titles go to the AI.</p><div class="then"><h3>The studio</h3> <p>A 16-pad sampler, a stem splitter, a visual synth and a full studio with a piano roll, mixer, autotune and mastering, all in the browser. Songs get split on your own device, so that audio never gets uploaded.</p></div></li></ul><p class="go"><a href="https://autotealic.studio" target="_blank" rel="noopener">Try it</a><a class="nx" href="#work/autotealic" data-leaf="1">Next</a><a class="nx bk" href="#work/autotealic" data-leaf="0">Back</a><a href="#work">All work</a></p></section>
 <section id="p-zomato" data-word="Reviews" data-deep="0100101" data-short="Reviews 0100101" hidden><p class="lead">Why people leave stars and never write anything.</p><p class="when"><b>Zomato reviews</b> Jun to Aug 2025. Solo case study. Not affiliated with Zomato.</p><ul class="four">
 <li><h3>The problem</h3> <p>Four stars doesn’t tell you what was good or what went wrong. Most of the useful part never gets written down.</p></li>
 <li><h3>What I did</h3> <p>Surveyed 48 people, interviewed 5, scored three ideas, drew the wireframes and wrote the product spec.</p></li>
@@ -729,7 +733,7 @@ let was=[0,0];
 function build(){
   if(mood.lent)mood.unlend(1);
   W=Math.max(280,innerWidth);H=Math.max(280,innerHeight);   /* an embed can open at no size at all, and grow later */
-  tall=H>W;small=Math.min(W,H)<600;root.classList.toggle('small',small);root.classList.toggle('tall',tall);edge=small?25:62;pole=small?4:7.5;D=Math.min(Math.max(devicePixelRatio||1,1.5),2,Math.sqrt(DOTS/(W*H)))*scale;cv.width=Math.round(W*D);cv.height=Math.round(H*D);still_.make();
+  tall=H>W;small=Math.min(W,H)<600;root.classList.toggle('small',small);root.classList.toggle('split',small||!tall&&H<740);root.classList.toggle('tall',tall);edge=small?25:62;pole=small?4:7.5;D=Math.min(Math.max(devicePixelRatio||1,1.5),2,Math.sqrt(DOTS/(W*H)))*scale;cv.width=Math.round(W*D);cv.height=Math.round(H*D);still_.make();
   flay();if(W!==was[0]||H!==was[1])stretch();was=[W,H];stand();lace();hook('build');
 }
 
@@ -1759,20 +1763,21 @@ MODS.push({
 {
 /* a project is not another page. it is the same skin, opened */
 const secs=[...arts[1].querySelectorAll('section')],list=arts[1].querySelector('.list'),slugs=secs.map(s=>s.id.slice(2)),word_=mood.word=()=>{const d=secs[Math.max(k,0)].dataset;return tall?d.short.split(' '):[d.word,d.deep]};
+let leaf=0;/* on a phone the long one is written on both sides */
 let nv=mood.navK=1;let pj=null,k=-1,next=null,t=9,key=false,foc=null;mood.openK=-1;mood.open=null;
 /* done in the dark: the writing is changed, and the name of it is stood up behind */
 function dress(j,seen_){k=mood.openK=j;let old=null;if(seen_&&!calm){/* what was written goes to one side, and sinks there while the new comes up */old=sheet();const[c,x]=old;x.globalCompositeOperation='lighter';write(x,arts[1],'#f00');lend()}
-  secs.forEach((s,i)=>s.hidden=i!==j);list.hidden=j>=0;mood.drafted&&mood.drafted();I[1]=0;wide=j>=0?1:0;tattoo_(old);if(cur===1)mood.arrive()}
+  secs.forEach((s,i)=>{s.hidden=i!==j;s.classList.toggle('over',leaf>0)});list.hidden=j>=0;mood.drafted&&mood.drafted();I[1]=0;wide=j>=0?1:0;tattoo_(old);if(cur===1)mood.arrive()}
 let spare=null,home=null;
 function lend(){if(!home)home=[Wd[0],zones[0]];spare=spare||tex();const o=Wd[1];Wd[0]=o;Wd[1]=spare===o?home.x||(home.x=tex()):spare;zones[0]=zones[1];zones[1]=[];mood.swap&&mood.swap();I[0]=I[1];G[0]=G[1];G[1]=1;mood.lent=true;spare=o}
 mood.unlend=quiet=>{if(!mood.lent)return;Wd[0]=home[0];zones[0]=home[1];home=null;mood.lent=false;G[0]=1;if(cur!==0)I[0]=0;if(!quiet){tattoo();sink()}};
 const tattoo_=old=>{if(wide)spread();else{const[L,R]=seat(0),a=arts[1];a.style.left=L+'px';a.style.width=R-L+'px';a.style.top=floor_-a.offsetHeight+'px';textTop=lowHide}if(old){const[c,x]=old;write(x,arts[1],'#0f0');write(x,arts[2],'#00f');up(T.ink,c,1);label()}else tattoo();raise(1);sink();mask();wall()};
 const url=j=>{try{history[j<0?'replaceState':'pushState'](null,'',j<0?'#'+KEYS[cur]:'#work/'+slugs[j])}catch{}};
-function show(j,x=W/2,y=H*.45,quiet){const now_=next??k;if(j===now_||(j>=0&&cur!==1))return;mood.putDown&&mood.putDown();mood.unlend();const in_=j>2,was_=now_>2;next=j;t=calm?0:in_!==was_&&cur===1?-.42:(j>=0)!==!!wide?-.16:0;pj=calm||j<0||now_>=0&&(now_===1||now_>2)&&(j===1||j>2)?null:j;mood.black=in_?mood.black||{x,y}:null;mood.prepping=pj!==null;mood.soft=true;
+function show(j,x=W/2,y=H*.45,quiet,lf=0){const now_=next??k;if(j===now_&&lf===leaf||(j>=0&&cur!==1))return;const same=j===now_;if(same&&quiet)return;leaf=lf;mood.putDown&&mood.putDown();mood.unlend();const in_=j>2,was_=now_>2;next=j;t=calm?0:in_!==was_&&cur===1?-.42:(j>=0)!==!!wide?-.16:0;pj=calm||j<0||same||now_>=0&&(now_===1||now_>2)&&(j===1||j>2)?null:j;mood.black=in_?mood.black||{x,y}:null;mood.prepping=pj!==null;mood.soft=true;
   strike(x,y,j<0||was_?.6:1);mood.soft=false;since=0;fresh=true;settled=false;
   if(j>=0&&now_>=0){mood.open=mood.open||{x,y};mood.heat=Math.min(mood.heat,.34);if(in_&&!was_)mood.turn=1}
   else if(j>=0){mood.open={x,y};mood.heat=Math.min(mood.heat,.34);mood.beats=2;mood.taut&&mood.taut(true);typeof Drum.prototype.creak==='function'&&say('creak',.75)}else{mood.open=null;mood.taut&&mood.taut(false)}
-  if(!quiet)url(j)}
+  if(!quiet&&!same)url(j)}
 mood.route=b=>{if(cur!==1)return;const j=slugs.indexOf(b);if(j>=0||(next??k)>=0){if(j>=0)try{history.replaceState(null,'','#work/'+b)}catch{}show(j,W/2,H*.45,true)}};
 /* what the case study asks for, working: a few words tapped, and the review is there */
 {const tap=secs.find(s=>s.querySelector('.keys')),B=[...tap.querySelectorAll('.keys button')],said=tap.querySelector('.said'),on=new Set(['Tasty','Food sent quickly']),not={'Perfect quantity':['Less quantity'],'Great packaging':['Bad packaging','Spillage'],'Food sent quickly':['High cooking time'],'Tasty':['Bland taste']};
@@ -1786,7 +1791,7 @@ mood.route=b=>{if(cur!==1)return;const j=slugs.indexOf(b);if(j>=0||(next??k)>=0)
   B.forEach(b=>b.addEventListener('click',e=>{wake();const x=b.textContent;if(on.has(x))on.delete(x);else{against(x).forEach(o=>on.delete(o));on.add(x)}say_();if(mood.lent)mood.unlend();else tattoo();const q=b.getBoundingClientRect(),X=q.left+q.width/2,Y=q.top+q.height/2;if(!calm)push(X,Y,on.has(x)?(small?420:700):-260,small?16:26);typeof Drum.prototype.knock==='function'&&say('knock',...at(X,Y),on.has(x)?.55:.3);mood.idle=0;still=0}))}
 const from=e=>{const r=e.currentTarget.getBoundingClientRect();key=!e.detail;return e.detail?[e.clientX,e.clientY]:[r.left+r.width/2,r.top]};
 list.querySelectorAll('a').forEach((a,i)=>a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();wake();foc=secs[i].querySelector('.go a');show(i,...from(e))}));
-secs.forEach((s,i)=>s.querySelectorAll('a[href^="#work"]').forEach(a=>a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();wake();const p=from(e),j=slugs.indexOf(a.hash.slice(6));foc=j<0?list.querySelectorAll('a')[i]:secs[j].querySelector('.go a');show(j,...p)})));
+secs.forEach((s,i)=>s.querySelectorAll('a[href^="#work"]').forEach(a=>a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();wake();const p=from(e),j=slugs.indexOf(a.hash.slice(6));foc=j<0?list.querySelectorAll('a')[i]:secs[j].querySelector('.go a');show(j,...p,false,+(a.dataset.leaf||0))})));
 /* the case study is five plates. a wheel, or the arrows, goes through them */
 const turn=d=>{const n=next??k;if(n<3||n+d>=secs.length)return false;show(n+d<3?1:n+d,W/2,H*.45);return true};
 addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d||cur!==1||(next??k)<3||mood.run)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){wake();foc=null;turn(d)}},true);
