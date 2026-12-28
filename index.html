@@ -2211,11 +2211,11 @@ function free(k){const p=pins.get(hp[k]);p&&p.k.delete(k);const by=pull.byHole()
   const a=hp[k],h=holes[k],f=small?5:9;P[a*4]-=h[2]/h[4]*f;P[a*4+1]-=h[3]/h[4]*f;P[a*4+2]+=RR(2,14);return any}
 MODS.push({
   build(){place();if(ph)resize_()},
-  step(dt){if(seamA>0)seamA=Math.max(0,seamA-dt*2.2);return swingTag(dt)+(seamA>0?.1:0)},
-  late(){gl.enable(gl.BLEND);drawTag();if(seamA>0){gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);pass(seamP,null,[seamT],u=>gl.uniform1f(u.a,q3(seamA)))}gl.disable(gl.BLEND)},
+  step(dt){if(seamA>0)seamA=Math.max(0,seamA-dt*seamR);return swingTag(dt)+(seamA>0?.1:0)},
+  late(){gl.enable(gl.BLEND);drawTag();seamed()},
   loose:{get ph(){return ph},get P(){return P},get order(){return order},get live(){return live_},open:()=>open_(),shut:()=>shut(),goto:i=>turn(i),get page(){return page},get R(){return R_},roomT,get TK(){return TK},get J(){return J},get RP(){return RP},tag:()=>tag,get dims(){return[cx,cy,cn]},drape,pins:()=>pins}
 });
-function open_(at_=0,quiet){if(ph)return;was=location.hash;wake();prep(at_);page=-1;next=at_;pt=0;box.hidden=false;nav.inert=document.querySelector('main').inert=cut.inert=true;try{quiet||history.pushState(null,'','#loose/'+PAGES[at_].slug)}catch{}
+function open_(at_=0,quiet){if(ph)return;was=location.hash;wake();prep(at_);page=-1;next=at_;pt=0;box.hidden=false;cap.style.opacity=0;nav.inert=document.querySelector('main').inert=cut.inert=true;try{quiet||history.pushState(null,'','#loose/'+PAGES[at_].slug)}catch{}
   gone=[];skin_=null;begun=false;light();lsay('creak',.8);mood.run=run;mood.paint=paint;
   if(calm||quiet){pt=9;manA=bulb=0;begin(at_);dark=calm?0:1;return}
   shoot();cutAll();takeStart(PAGES[at_]);ph='cut'}
@@ -2242,8 +2242,11 @@ function shut(quiet){if(!ph||ph==='up')return;if(MO.m&&!quiet){then_=()=>shut();
 let leaving_=null;
 function drop__(p){mood.heat=Math.min(mood.heat,.2);lampK=.42;skin_=null;dropStart(p);if(p)gone.push({p,i:page,t:0,T:p.leave&&p.leave(DR.j?'fall':'hide')||.5});ph='up';pt=0;tag.in=0;bulb=0;if(him)him.man.on=false;manA=0;cordK=1}
 /* the last picture of it hanging, laid over the first of it alive, and let go */
-const seamT=target();let seamA=0;const seamP=prog('uniform sampler2D t0;uniform float a;void main(){o=vec4(texture(t0,v).rgb,a);}');
-function seam(){paint();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,seamT.t);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cv.width,cv.height,0);seamA=1}
+const seamT=target();let seamA=0,seamR=2.2,live_J=-1;const litP=prog('uniform sampler2D t0;uniform float a,w;void main(){vec4 c=texture(t0,v)*w;o=vec4(c.rgb*a,c.a);}');const seamP=prog('uniform sampler2D t0;uniform float a;void main(){o=vec4(texture(t0,v).rgb,a);}');
+function seamed(){if(seamA>0){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);pass(seamP,null,[seamT],u=>gl.uniform1f(u.a,q3(seamA)));
+  /* it was got hold of early: it is alive in front of the old light, and the light on it comes up */
+  if(live_J>=0&&ph==='page'&&begun&&!MO.m){const p=PAGES[page],k=mix(1,Math.max(.10,live_J),q3(seamA));fitL();for(const b of[0,1]){gl.disable(gl.BLEND);mood.lay=2;mood.bare=b;p.draw(layT);mood.lay=mood.bare=0;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);pass(litP,null,[layT],u=>{gl.uniform1f(u.a,b?k:1);gl.uniform1f(u.w,b?Math.min(1,q3(seamA)*2.2):1)})}}}else live_J=-1;gl.disable(gl.BLEND)}
+function seam(r=2.2){seamR=r;seamA=0;paint();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,seamT.t);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cv.width,cv.height,0);seamA=1}
 function over_(){mood.lie();ph='';DR=null;J=null;RP=[];page=-1;mood.run=mood.paint=mood.hole=null;box.hidden=true;box.classList.remove('on');nav.inert=document.querySelector('main').inert=cut.inert=false;for(const m of pull.main){m.cut=-1;m.gone=false;m.s=0;m.job=null;m.tj=null;m.fray=0;m.tg=0;m.held=-1;pull.home(m)}pull.redo();pull.anchors();Z.fill(0);V.fill(0);E=0;mood.heat=Math.min(mood.heat,.2);mood.idle=0;lamp.dim=1;gone=[];MO.stop();then_=null;skin_=null;begun=false;thick(1);if(him)him.man.on=false,him.redo();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();setTimeout(gone_,1400)}
 /* up it goes: the cords are thrown over the pipes and hauled, top first */
 const thick=k=>{for(const m of pull.main){m.w0??=m.w;m.w=m.w0*k}};let sized='';
@@ -2268,7 +2271,8 @@ let T_=0,gone=[];
 
 /* ---- two of them on the same wall ---- */
 const layT=target(),layZ=gl.createRenderbuffer(),overP=prog('uniform sampler2D t0;void main(){o=texture(t0,v);}'),fadeP=prog(TONE+'uniform sampler2D t0,t1;uniform float a;void main(){o=vec4(tone(texture(t0,v).rgb*(1.-texture(t1,v).r*.8)),a);}'),shadP=prog('uniform sampler2D t0;uniform float a;void main(){o=vec4(0,0,0,texture(t0,v).r*a);}');layT.z=true;
-function layers(){if(!gone.length)return;if(layT.w!==cv.width||layT.h!==cv.height){layT.size(cv.width,cv.height);gl.bindRenderbuffer(gl.RENDERBUFFER,layZ);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,layT.f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,layZ)}
+const fitL=()=>{if(layT.w!==cv.width||layT.h!==cv.height){layT.size(cv.width,cv.height);gl.bindRenderbuffer(gl.RENDERBUFFER,layZ);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,layT.f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,layZ)}};
+function layers(){if(!gone.length)return;fitL();
   for(const g of gone){gl.disable(gl.BLEND);mood.lay=1;g.p.draw(layT);mood.lay=0;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);pass(overP,null,[layT]);gl.disable(gl.BLEND)}}
 function leaving(dt){for(const g of gone){g.t+=dt;g.p.step(dt);if(g.t>=g.T)g.p.quiet&&g.p.quiet()}gone=gone.filter(g=>g.t<g.T)}
 
@@ -2385,12 +2389,15 @@ function takePaint(){const Z=takeAir(),t=Z.t,q=cv.width>>1,r=cv.height>>1;
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
   if(Z.op>0)pass(airP,null,[rback,manM,rsA,shT],u=>{gl.uniform2f(u.px,W,H);gl.uniform2f(u.pv,...Z.pv);gl.uniform4f(u.lp,...Z.lp,0,0);gl.uniform4f(u.lc,...Z.lc,Z.I);gl.uniform1f(u.kl,Z.K_);gl.uniform1f(u.key,Z.key);gl.uniform1f(u.sun,Z.sun);gl.uniform1f(u.al,Z.op)});
   return{Z,L}}
-function takeShade(t){gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,shT.f);gl.viewport(0,0,shT.w,shT.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(t<9.7||!J)return;const k=ss(9.7,11.8,t);jmesh(jakM,shT,u=>{gl.uniform1f(u.k,k);gl.uniform2f(u.off,small?10:22,small?14:32)});const q=(small?5:11)/3.3;pass(blur,shU,[shT],u=>gl.uniform2f(u.d,q/W,0));pass(blur,shT,[shU],u=>gl.uniform2f(u.d,0,q/H))}
+function takeShade(t){gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,shT.f);gl.viewport(0,0,shT.w,shT.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(t<9.7||!J||noJ_)return;const k=ss(9.7,11.8,t);jmesh(jakM,shT,u=>{gl.uniform1f(u.k,k);gl.uniform2f(u.off,small?10:22,small?14:32)});const q=(small?5:11)/3.3;pass(blur,shU,[shT],u=>gl.uniform2f(u.d,q/W,0));pass(blur,shT,[shU],u=>gl.uniform2f(u.d,0,q/H))}
+/* the light on it so far */
+const litJ=t=>.06*ss(8.1,8.9,t)+.13*ss(HV-.1,HV+.4,t)+.97*ss(9.73,11.63,t);let noJ_=false;
 function takeOver({Z,L}){const t=Z.t;gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
   const u_=ss(11.6,12.9,t);if(u_>0)pass(fadeP,null,[roomT,shT],u=>gl.uniform1f(u.a,u_));
-  if(t>=HV&&J){gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.DEPTH_BUFFER_BIT);jmesh(jakP,null,u=>{gl.uniform4f(u.lp,...Z.lp,0,0);gl.uniform4f(u.lc,...Z.lc,Z.I);gl.uniform1f(u.kl,Z.K_);gl.uniform1f(u.g,.06*ss(8.1,8.9,t)+.13*ss(HV-.1,HV+.4,t)+.97*ss(9.73,11.63,t));gl.uniform1f(u.ja,ss(HV,HV+.24,t));gl.uniform1f(u.halo,1-ss(11.33,12.83,t))});gl.disable(gl.DEPTH_TEST)}
+  if(t>=HV&&J&&!noJ_){gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.DEPTH_BUFFER_BIT);jmesh(jakP,null,u=>{gl.uniform4f(u.lp,...Z.lp,0,0);gl.uniform4f(u.lc,...Z.lc,Z.I);gl.uniform1f(u.kl,Z.K_);gl.uniform1f(u.g,litJ(t));gl.uniform1f(u.ja,ss(HV,HV+.24,t));gl.uniform1f(u.halo,1-ss(11.33,12.83,t))});gl.disable(gl.DEPTH_TEST)}
   pull.redo();pull.predraw();pull.cords();gl.useProgram(cords.p);gl.bindVertexArray(vao);gl.uniform2f(cords.u.px,W,H);gl.uniform1f(cords.u.amp,ring);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,26,ncord);gl.bindVertexArray(null);
   mood.rig.draw(null,Z.fr);mood.rig.drawFoot(null,Z.fr);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
+  if(noJ_){gl.disable(gl.BLEND);return}
   feet(RP,L);pull.strands(L,null);
   /* round the bar, and through the leather */
   const B=[],put=(a,b,w,sag,tone,am=0)=>B.push(a[0],a[1],b[0],b[1],w,am,sag,tone);
@@ -2448,15 +2455,18 @@ function dropPaint(){const t=DR.t,L=DR.L||[],B=[],put=(a,b,w,sag,tone,am=0)=>B.p
 function dropJacket(){if(!DR.j)return;gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.DEPTH_BUFFER_BIT);jmesh(jakP,null,u=>{gl.uniform4f(u.lp,0,0,0,0);gl.uniform4f(u.lc,0,0,0,0);gl.uniform1f(u.kl,H/815);gl.uniform1f(u.g,1);gl.uniform1f(u.ja,1);gl.uniform1f(u.halo,0)});gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)}
 
 /* ---- the clock of it ---- */
-const done_=()=>{TK.on=false;mood.hole=null;manA=0;begin(Math.max(0,next),'him')},skip_=()=>{const i=Math.max(0,next);TK.on=false;mood.hole=null;manA=bulb=0;for(const o of order)if(!o.done){o.done=true;free(o.k)}pull.redo();lsay('creak',0);begin(i);dark=1};
-function run(dt){pt+=dt;hang(dt);const cords_=()=>{if(mood.hole){pull.redo();pull.step(dt)}};
+const done_=()=>{TK.on=false;mood.hole=null;manA=0;begin(Math.max(0,next),'him')},skip_=()=>{const i=Math.max(0,next);TK.on=false;mood.hole=null;manA=bulb=0;for(const o of order)if(!o.done){o.done=true;free(o.k)}pull.redo();lsay('creak',0);begin(i);dark=1},
+  /* it can be got hold of as soon as it is there. the light finishes by itself */
+  HOLD=9.9,early_=()=>{live_J=Math.min(1,litJ(TK.t));noJ_=true;seam(1.15);noJ_=false;done_()};let grip=null;
+function run(dt){if(seamA>0&&ph==='page'){seamA=Math.max(0,seamA-dt*seamR);return run_(dt)+.1}return run_(dt)}
+function run_(dt){pt+=dt;hang(dt);const cords_=()=>{if(mood.hole){pull.redo();pull.step(dt)}};
   if(ph==='cut'){
     for(const o of order)if(!o.done&&pt>=o.t){o.done=true;free(o.k);if(o===order.at(-1)){fallen=true;o.at=pt;lsay('creak',0);lamp.vx+=.5;lamp.vy+=.2;lsay('hit',.5,.5,.5,1)}}
     const e=order.at(-1),un=order.filter(o=>o.done).length/order.length;use=smooth(.05,.35,un);lampK=1;
     drape(dt);skirt();cords_();if(TK.on)takeStep(dt);
     if(e.at){const s=pt-e.at;if(s>.55&&!e.hit){e.hit=1;lsay('hit',.5,.95,1.2)}if(TK.on?TK.t>=5.02:s>1.1){if(TK.on)ph='took';else skip_()}}
     return 1}
-  if(ph==='took'){cords_();takeStep(dt);if(TK.t>=ENDS)done_();return 1}
+  if(ph==='took'){cords_();takeStep(dt);if(grip&&TK.t>=HOLD){const g=grip;grip=null;early_();touch_=g.id;PAGES[page].down&&PAGES[page].down(g.x,g.y,g.e)}else if(TK.t>=ENDS)done_();return 1}
   const haul_=()=>{let all=true;for(const q of hauls){const v=clamp((pt-q.t)/q.d),e=1-Math.pow(1-v,2.6);q.p.x=mix(q.x0,q.x1,e);q.p.y=mix(q.y0,q.y1,e);q.p.z=Math.sin(v*3.14)*26;if(v<1)all=false;else if(!q.done){q.done=true;for(const k of q.p.k)for(const m of pull.byHole()[k]||[]){pull.jolt(m,small?50:110);Math.random()<.35&&pull.ping(m,RR(.1,.3))}}}
     for(const m of pull.main){const d=Math.hypot(m.bx-m.x,m.by-m.y)/m.L-1;m.s=d>.004?d*1.02:0}
     lsay('creak',all?0:.7);if(!all||back_<.10)drape(dt);let far=1e9;if(all){const k=1-Math.exp(-dt*(ph==='hang'?14:9));far=0;for(let a=0;a<cn;a++)if(live_[a])for(let i=0;i<3;i++){const t=i<2?O_[a*2+i]:0,d=t-P[a*4+i];far=Math.max(far,Math.abs(d));P[a*4+i]+=d*k;Q[a*3+i]=mix(Q[a*3+i],P[a*4+i],k)}back_+=dt}else back_=0;use=all?Math.max(0,use-dt*2):1;skirt();return far};
@@ -2493,7 +2503,7 @@ function paint(){
   }else if(page>=0){gl.disable(gl.BLEND);if(MO.m)MO.draw();else PAGES[page].draw(null);layers();gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
     if(skin_){const cu=skin_.m?Math.max(.001,clamp(skin_.t/.46)):0;pull.predraw();shadow_(cu);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);pass(shadP,null,[shT],u=>gl.uniform1f(u.a,.55));hide_(lamp.dim*lampK,cu)}}
   if(dark>.002){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);pass(shade,null,[],u=>gl.uniform1f(u.a,dark))}
-  gl.disable(gl.BLEND)}
+  if(ph==='page')seamed();gl.disable(gl.BLEND)}
 const shade=prog('uniform float a;void main(){o=vec4(.006,.006,.0055,a);}');
 
 /* ---- the frame for the rest of them: a fifth pipe across the foot, and bare wall under it to write on ---- */
@@ -2544,12 +2554,13 @@ function drawTag(){const a=tag.a+Math.PI/2+.05,hx=tag.x+Math.sin(-tag.a)*tag.len
 let touch_=null;
 for(const k of['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(k,e=>{if(!ph)return;const btn=e.target.closest&&e.target.closest('button');if(k!=='pointermove'||e.buttons)wake();e.stopImmediatePropagation();mood.hx=e.clientX;mood.hy=e.clientY;
   if(ph==='cut'&&k==='pointerdown'&&!btn&&!e.button){if(fallen){const l=order.at(-1);return}const R2=(small?70:150)**2;let n=0;for(let a=0;a<cn;a++)if(live_[a]){const d=(P[a*4]-e.clientX)**2+(P[a*4+1]-e.clientY)**2;if(d<R2*3){const f=Math.exp(-d/R2);n++;Q[a*3+2]+=f*16;Q[a*3]+=f*(e.clientX-P[a*4])*.10;Q[a*3+1]+=f*(e.clientY-P[a*4+1])*.10}}if(n){lsay('hit',...at(e.clientX,e.clientY),.7);let q=0;for(const o of order)if(!o.done&&o!==order.at(-1)&&q<4){const h=hp[o.k];if((P[h*4]-e.clientX)**2+(P[h*4+1]-e.clientY)**2<R2*2){o.t=Math.min(o.t,pt+.03*q++)}}}return}
-  if(ph==='took'&&k==='pointerdown'&&!btn&&!e.button&&TK.t>5.6){skip_();return}
+  if(ph==='took'&&k==='pointerdown'&&!btn&&!e.button){if(TK.t>=HOLD)early_();else{grip=TK.t>8.9?{x:e.clientX,y:e.clientY,id:e.pointerId,e}:null;return}}
+  if(grip&&e.pointerId===grip.id){if(k==='pointermove'){grip.x=e.clientX;grip.y=e.clientY}else if(k!=='pointerdown')grip=null}
   if(ph!=='page'||!begun||skin_&&skin_.t<.7)return;const p=PAGES[page],x=e.clientX,y=e.clientY;
   if(k==='pointerdown'){if(btn||e.button||touch_!==null)return;touch_=e.pointerId;p.down&&p.down(x,y,e)}
   else if(k==='pointermove'){if(touch_!==null&&e.pointerId!==touch_)return;p.move&&p.move(x,y,touch_!==null,e)}
   else if(e.pointerId===touch_){touch_=null;p.up&&p.up(x,y,e)}},true);
-addEventListener('keydown',e=>{if(!ph)return;e.stopImmediatePropagation();const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(e.key==='Escape')shut();else if((ph==='cut'||ph==='took')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(pt>.8&&!e.repeat)skip_()}else if(d&&ph==='page'&&!e.repeat){e.preventDefault();turn((page+d+PAGES.length)%PAGES.length)}else if(ph==='page'&&begun&&PAGES[page].key)PAGES[page].key(e)},true);
+addEventListener('keydown',e=>{if(!ph)return;e.stopImmediatePropagation();const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(e.key==='Escape')shut();else if((ph==='cut'||ph==='took')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(pt>.8&&!e.repeat)TK.on&&TK.t>=HOLD?early_():skip_()}else if(d&&ph==='page'&&!e.repeat){e.preventDefault();turn((page+d+PAGES.length)%PAGES.length)}else if(ph==='page'&&begun&&PAGES[page].key)PAGES[page].key(e)},true);
 let wheel_=0;addEventListener('wheel',e=>{if(ph!=='page'||pt<.9)return;wheel_=wheel_*.8+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);if(Math.abs(wheel_)>90){turn((page+Math.sign(wheel_)+PAGES.length)%PAGES.length);wheel_=0}},{passive:true});
 mood.loose=(on,b)=>{const i=Math.max(0,PAGES.findIndex(p=>p.slug===b));if(on){if(ph==='page')turn(i);else setTimeout(()=>open_(i,true))}else shut(true)};
 /* the pages are written into the bar once all of them are here */
