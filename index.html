@@ -927,21 +927,21 @@ const LKs=(()=>{const v=[-.46,-.64,.62],l=Math.hypot(...v);return v.map(x=>x/l)}
 class Tubes{constructor(n){this.d=new Float32Array(n*VA);this.i=new Uint32Array(n*6);this.nv=this.ni=0}
   grow(k){if((this.nv+k)*VA<=this.d.length)return;const n=Math.ceil((this.nv+k)*1.5),d=new Float32Array(n*VA),i=new Uint32Array(n*6);d.set(this.d.subarray(0,this.nv*VA));i.set(this.i.subarray(0,this.ni));this.d=d;this.i=i}
   /* P x y z x y z.., r how thick, mat 0 steel 1 rope */
-  add(P,r,mat,id=0,tone=1,sd=9,taper=0){const m=P.length/3;if(m<2)return;this.grow(m*(sd+1));const D=this.d,I=this.i,base=this.nv;let k=base*VA,s=0,Nx=0,Ny=0,Nz=0;
+  add(P,r,mat,id=0,tone=1,sd=9,taper=0,Sx=null){const m=P.length/3;if(m<2)return;this.grow(m*(sd+1));const D=this.d,I=this.i,base=this.nv;let k=base*VA,s=0,Nx=0,Ny=0,Nz=0;
     for(let i=0;i<m;i++){const a=i*3,b=Math.min(m-1,i+1)*3,c=Math.max(0,i-1)*3;let tx=P[b]-P[c],ty=P[b+1]-P[c+1],tz=P[b+2]-P[c+2];const l=Math.sqrt(tx*tx+ty*ty+tz*tz)||1;tx/=l;ty/=l;tz/=l;
       if(!i){if(Math.abs(tz)<.8)Nz=1;else Nx=1}const d=Nx*tx+Ny*ty+Nz*tz;Nx-=tx*d;Ny-=ty*d;Nz-=tz*d;const nl=Math.sqrt(Nx*Nx+Ny*Ny+Nz*Nz)||1;Nx/=nl;Ny/=nl;Nz/=nl;const Bx=ty*Nz-tz*Ny,By=tz*Nx-tx*Nz,Bz=tx*Ny-ty*Nx;
-      if(i){const x=P[a]-P[c],y=P[a+1]-P[c+1],z=P[a+2]-P[c+2];s+=Math.sqrt(x*x+y*y+z*z)}const R=r*(1-taper*i/m);
+      if(i){const x=P[a]-P[c],y=P[a+1]-P[c+1],z=P[a+2]-P[c+2];s+=Math.sqrt(x*x+y*y+z*z)}if(Sx)s=Sx[i];const R=r*(1-taper*i/m);
       for(let j=0;j<=sd;j++){const f=j/sd*6.283185,u=Math.cos(f),v=Math.sin(f),x=Nx*u+Bx*v,y=Ny*u+By*v,z=Nz*u+Bz*v;D[k]=P[a]+x*R;D[k+1]=P[a+1]+y*R;D[k+2]=P[a+2]+z*R;D[k+3]=x;D[k+4]=y;D[k+5]=z;D[k+6]=tx;D[k+7]=ty;D[k+8]=tz;D[k+9]=s;D[k+10]=f;D[k+11]=R;D[k+12]=mat;D[k+13]=id;D[k+14]=tone;k+=VA}}
     let q=this.ni;for(let i=0;i<m-1;i++)for(let j=0;j<sd;j++){const x=base+i*(sd+1)+j,y=x+sd+1;I[q]=x;I[q+1]=y;I[q+2]=x+1;I[q+3]=x+1;I[q+4]=y;I[q+5]=y+1;q+=6}this.nv+=m*(sd+1);this.ni=q}}
 /* round a pipe. A on its middle, ax along it, up away from where the rope comes from */
 const wind=(o,A,ax,up,R,p0,p1,pitch,face,side,st=.42)=>{const n=Math.max(2,Math.ceil(Math.abs(p1-p0)/st));for(let i=0;i<=n;i++){const p=mix(p0,p1,i/n),s=Math.sin(p)*R,l=side*pitch*p/6.28318;o.push(A[0]+up[0]*s+ax[0]*l,A[1]+up[1]*s+ax[1]*l,Math.cos(p)*R*face)}return o};
-const hairs=(T,P,r,q,den,tone,id)=>{for(let i=1;i<P.length/3-1;i++){const a=i*3,L=Math.hypot(P[a]-P[a-3],P[a+1]-P[a-2],P[a+2]-P[a-1]);if(q()>L*den)continue;let t=[P[a+3]-P[a-3],P[a+4]-P[a-2],P[a+5]-P[a-1]];const l=Math.hypot(...t)||1;t=t.map(x=>x/l);const v=[q()-.5,q()-.5,q()-.3],e=v[0]*t[0]+v[1]*t[1]+v[2]*t[2],w=v.map((x,j)=>x-e*t[j]),wl=Math.hypot(...w)||1,H_=q.r(.6,2.4)*(small?.6:1),s=q()<.5?-1:1,o=[];for(let k=0;k<4;k++){const u=k/3;for(let j=0;j<3;j++)o.push(P[a+j]+w[j]/wl*(r*.92+H_*.6*Math.sin(u*1.2))+t[j]*s*H_*u)}T.add(o,.13,1,id,tone*1.4,3,.6)}};
+const hairs=(T,P,r,q,den,tone,id,keep)=>{for(let i=1;i<P.length/3-1;i++){const a=i*3,L=Math.hypot(P[a]-P[a-3],P[a+1]-P[a-2],P[a+2]-P[a-1]);if(q()>L*den)continue;let t=[P[a+3]-P[a-3],P[a+4]-P[a-2],P[a+5]-P[a-1]];const l=Math.hypot(...t)||1;t=t.map(x=>x/l);const v=[q()-.5,q()-.5,q()-.3],e=v[0]*t[0]+v[1]*t[1]+v[2]*t[2],w=v.map((x,j)=>x-e*t[j]),wl=Math.hypot(...w)||1,H_=q.r(.6,2.4)*(small?.6:1),s=q()<.5?-1:1,o=[];keep&&keep.push([i,w.map(x=>x/wl),H_,s]);for(let k=0;k<4;k++){const u=k/3;for(let j=0;j<3;j++)o.push(P[a+j]+w[j]/wl*(r*.92+H_*.6*Math.sin(u*1.2))+t[j]*s*H_*u)}T.add(o,.13,1,id,tone*1.4,3,.6)}};
 /* one cord: over the pipe, round it as often as it needs, and its end left standing */
 function stay(T,g){const q=Rg(g.id*77+5),lf=g.lift||0,R=PIPE_()+g.r+lf,o=[],d=Math.hypot(g.h[0]-g.A[0],g.h[1]-g.A[1])||1,u=[(g.h[0]-g.A[0])/d,(g.h[1]-g.A[1])/d],out_=Math.abs(u[0]*g.up[0]+u[1]*g.up[1])||.2,E=Math.min((PIPE_()+1.5+lf)/out_,d*.8);
   const b=[g.A[0]+u[0]*E,g.A[1]+u[1]*E];for(let i=0;i<7;i++){const t=i/7;o.push(mix(b[0],g.A[0],t),mix(b[1],g.A[1],t),R*g.face*Math.sin(Math.min(1,t*1.12)*1.5708))}
   const s0=o.length;wind(o,g.A,g.ax,g.up,R,0,g.n*6.28318,g.r*2.06,g.face,g.side);const P=o.slice(s0);
-  if(!(g.mat>1)){const m=o.length,e=o.slice(m-3),c=o.slice(m-6,m-3);let v=e.map((x,j)=>x-c[j]);const l=Math.hypot(...v)||1,L=q.r(5,16)*(small?.55:1);v=v.map(x=>x/l);let p=e;for(let i=0;i<6;i++){p=[p[0]+v[0]*L/6+g.ax[0]*g.side*.5,p[1]+v[1]*L/6,p[2]+v[2]*L/6];v=[v[0]*.9+g.ax[0]*g.side*.12,v[1]*.9+.16,v[2]*.9+.05];o.push(...p)}}
-  if(g.mat>1){T.add(o,g.r,2,g.id,1,18);return}T.add(o,g.r,1,g.id,g.tone);hairs(T,P,g.r,q,.05,g.tone,g.id)}
+  if(!(g.mat>1)){const m=o.length,e=o.slice(m-3),c=o.slice(m-6,m-3);let v=e.map((x,j)=>x-c[j]);const l=Math.hypot(...v)||1,L=g.L=q.r(5,16)*(small?.55:1);v=v.map(x=>x/l);let p=e;for(let i=0;i<6;i++){p=[p[0]+v[0]*L/6+g.ax[0]*g.side*.5,p[1]+v[1]*L/6,p[2]+v[2]*L/6];v=[v[0]*.9+g.ax[0]*g.side*.12,v[1]*.9+.16,v[2]*.9+.05];o.push(...p)}}
+  if(g.mat>1){T.add(o,g.r,2,g.id,1,18);return}g.v0=T.nv;g.i0=T.ni;g.hr=[];g.m=(P.length/3)-1;T.add(o,g.r,1,g.id,g.tone);hairs(T,P,g.r,q,.05,g.tone,g.id,g.hr);g.v1=T.nv;g.i1=T.ni}
 function crossing(T,x,y,r,seed){const q=Rg(seed),B=PIPE_();for(const[d,Z]of[[1,B*1.12],[-1,B*1.12+r*1.7]])for(let j=-4;j<=4;j++){const f=j*r*2.02,P=[],D=B*1.72-Math.abs(j)*.25,w=q.r(-.15,.15);for(let i=0;i<=16;i++){const a=mix(-1.9,1.9,i/16),s=Math.sin(a)*D;P.push(x+(s*.7071-f*.7071*d)+w,y+(s*.7071*d+f*.7071)+w,Math.cos(a)*Z)}T.add(P,r,1,seed*3+j+d*20,q.r(.75,1.1))}}
 /* one long cord that never leaves the pipe, from corner to corner */
 function running(T,a,b,r,pitch,id){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ax=[(b[0]-a[0])/L,(b[1]-a[1])/L],R=PIPE_()+r,P=[],q=Rg(id*13),n=Math.ceil(L/pitch*15);let ph=q()*6;for(let i=0;i<=n;i++){const l=i/n*L,pt=pitch*(1+.35*Math.sin(l*.011+id)+.2*Math.sin(l*.037+id*2));ph+=L/n/pt*6.283;P.push(a[0]+ax[0]*l-ax[1]*Math.sin(ph)*R,a[1]+ax[1]*l+ax[0]*Math.sin(ph)*R,Math.cos(ph)*R)}T.add(P,r,1,id*7,.8);hairs(T,P,r,q,.05,.8,id)}
@@ -953,9 +953,9 @@ const castP=prog('void main(){}','#version 300 es\n'+ATT+LK+'void main(){vec3 q=
 const tubeP=prog(NOISE+TONE+`uniform sampler2D t0;uniform vec2 px;uniform vec4 hi;`+LK+`in vec3 p,N,T;in vec4 a;in vec3 e;
 float gn(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 /* soft where the thing is far from what it falls on, hard where they touch */
-float shade(vec3 p,float bias){vec3 q=shm(p);vec2 u=q.xy*.5+.5,k=.96/px;float zr=q.z,a0=gn(gl_FragCoord.xy)*6.283,bs=0.,bn=0.;
-  for(int i=0;i<10;i++){float r=sqrt((float(i)+.5)/10.)*9.,a=a0+float(i)*2.39996;float d=1.-2.*texture(t0,u+vec2(cos(a),sin(a))*r*k).r;if(d>zr+bias){bs+=d;bn+=1.;}}
-  if(bn<.5)return 1.;float pen=clamp((bs/bn-zr)*90.*.17,.35,9.),s=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.)*pen,a=a0+float(i)*2.39996+1.;s+=step(1.-2.*texture(t0,u+vec2(cos(a),sin(a))*r*k).r,zr+bias);}return s/16.;}
+uniform vec4 so;uniform vec2 fo;float shade(vec3 p,float bias){vec3 q=shm(p);vec2 u=q.xy*.5+.5,k=.96/px;float zr=q.z,a0=gn(gl_FragCoord.xy+fo)*6.283,bs=0.,bn=0.;
+  for(int i=0;i<10;i++){float r=sqrt((float(i)+.5)/10.)*9.,a=a0+float(i)*2.39996;float d=1.-2.*texture(t0,(u+vec2(cos(a),sin(a))*r*k)*so.xy+so.zw).r;if(d>zr+bias){bs+=d;bn+=1.;}}
+  if(bn<.5)return 1.;float pen=clamp((bs/bn-zr)*90.*.17,.35,9.),s=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.)*pen,a=a0+float(i)*2.39996+1.;s+=step(1.-2.*texture(t0,(u+vec2(cos(a),sin(a))*r*k)*so.xy+so.zw).r,zr+bias);}return s/16.;}
 float bx(vec2 q,vec2 c,vec2 w,float s){vec2 d=smoothstep(w+s,max(w-s,0.),abs(q-c));return d.x*d.y;}
 /* a tall window to the left, a strip to the right, the ground */
 float env(vec3 R,float ro){vec2 q=R.xy*vec2(1,-1)/max(R.z+.35,.10);float s=.16+ro*1.3,e=1./(1.+ro*1.6);return (bx(q,vec2(-.72,.95),vec2(.46,.62),s)*6.5+bx(q,vec2(1.30,-.1),vec2(.18,1.1),s)*1.7)*e+.13*smoothstep(-1.2,1.6,q.y)+.035;}
@@ -977,22 +977,95 @@ void main(){vec2 pg=hi.z>0.?hi.zw:px,pp=p.xy+hi.xy;vec3 n0=normalize(N),t=normal
   /* the lamp behind it all finds the side that looks in */
   vec2 l=pg*vec2(.5,.45)-pp;c+=al*vec3(1.,.82,.6)*max(dot(n0,normalize(vec3(l,-70.)))*.86+.14,0.)*occ*.30/(dot(l,l)/160000.+.6);
   o=vec4(tone(c),1.);}`,'#version 300 es\n'+ATT+'out vec3 p,N,T,e;out vec4 a;void main(){p=P;N=Nr;T=Tn;a=A;e=E;gl_Position=vec4(P.x/px.x*2.-1.,1.-P.y/px.y*2.,-P.z/200.,1.);}');
-function shot(T,to){const w=cv.width,h=cv.height,sn=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE),Math.max(w,h)*1.4|0),va=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();
+function shot(T,to,keep){const w=cv.width,h=cv.height,sn=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE),Math.max(w,h)*1.4|0),va=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();
   gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,T.d.subarray(0,T.nv*VA),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,T.i.subarray(0,T.ni),gl.STATIC_DRAW);[[0,3,0],[1,3,12],[2,3,24],[3,4,36],[4,3,52]].forEach(([l,n,f])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,VA*4,f)});
   const st=gl.createTexture(),sf=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,st);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,sn,sn);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
   gl.bindFramebuffer(gl.FRAMEBUFFER,sf);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,st,0);gl.drawBuffers([gl.NONE]);gl.viewport(0,0,sn,sn);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(castP.p);gl.uniform2f(castP.u.px,W,H);gl.drawElements(gl.TRIANGLES,T.ni,gl.UNSIGNED_INT,0);
   const mf=gl.createFramebuffer(),mc=gl.createRenderbuffer(),md=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,mc);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,md);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.DEPTH_COMPONENT24,w,h);
   gl.bindFramebuffer(gl.FRAMEBUFFER,mf);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,mc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,md);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(tubeP.p);gl.uniform2f(tubeP.u.px,W,H);gl.uniform1i(tubeP.u.t0,0);gl.uniform4f(tubeP.u.hi,0,0,0,0);gl.drawElements(gl.TRIANGLES,T.ni,gl.UNSIGNED_INT,0);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);
+  gl.useProgram(tubeP.p);gl.uniform2f(tubeP.u.px,W,H);gl.uniform1i(tubeP.u.t0,0);gl.uniform4f(tubeP.u.hi,0,0,0,0);gl.uniform4f(tubeP.u.so,1,1,0,0);gl.uniform2f(tubeP.u.fo,0,0);gl.drawElements(gl.TRIANGLES,T.ni,gl.UNSIGNED_INT,0);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);
   to.size(w,h);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,mf);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,to.f);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  gl.deleteTexture(st);gl.deleteFramebuffer(sf);gl.deleteFramebuffer(mf);gl.deleteRenderbuffer(mc);gl.deleteRenderbuffer(md);gl.deleteVertexArray(va);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}
+  gl.deleteTexture(st);gl.deleteFramebuffer(sf);gl.deleteFramebuffer(mf);gl.deleteRenderbuffer(mc);gl.deleteRenderbuffer(md);if(keep){for(const k of['va','vb','ib'])if(LV[k])gl[k==='va'?'deleteVertexArray':'deleteBuffer'](LV[k]);Object.assign(LV,{va,vb,ib,sn,w,h})}else{gl.deleteVertexArray(va);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}}
+const LV={};
+/* ---------------- and when they are pulled they give ----------------
+   what stands still is the picture. the ones that move are wound again, lit by the same lamp, and set back into it */
+const live_=(()=>{let ST=[],tm=null,TS=0,PS=0,scr=null;const TW=6.28318,RR=(a,b)=>a+(b-a)*Math.random();
+  const drop=q=>{if(q.b){gl.deleteVertexArray(q.b.va);gl.deleteBuffer(q.b.vb);gl.deleteBuffer(q.b.ib);q.b=null}};
+  /* a moving one has a small piece of its own, so the rest of the frame is never sent again */
+  const own=q=>{const n=scr.nv*VA;if(!q.b){const va=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,scr.i.subarray(0,scr.ni),gl.STATIC_DRAW);[[0,3,0],[1,3,12],[2,3,24],[3,4,36],[4,3,52]].forEach(([l,n,f])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,VA*4,f)});q.b={va,vb,ib,n:scr.ni};gl.bindVertexArray(null)}gl.bindBuffer(gl.ARRAY_BUFFER,q.b.vb);gl.bufferData(gl.ARRAY_BUFFER,scr.d.subarray(0,n),gl.DYNAMIC_DRAW)};
+  const set=G=>{ST.forEach(drop);const u=small?.62:1;ST=G.map((g,k)=>({g,k,u,a:0,a0:null,sg:0,to:0,thr:RR(.4,1.2)*u,wait:0,tn:0,et:0,ev:0,th:0,tv:0,lo:0,lv:0,pc:0,pt:0,cut:0,ct:0,D:null,ax:g.A[0],ay:g.A[1],sd:[0,0,0,0,0,0,0,0].map(()=>RR(-1,1))}))};
+  /* one wound again, with everything that has happened to it */
+  const again=(T,q)=>{const{g,a,sg,tn,et,th,lo,pc,sd,u}=q,r=g.r,R0=PIPE_()+r,d=Math.hypot(g.h[0]-g.A[0],g.h[1]-g.A[1])||1,u0=[(g.h[0]-g.A[0])/d,(g.h[1]-g.A[1])/d],c=Math.cos(a),s=Math.sin(a),v=[u0[0]*c-u0[1]*s,u0[0]*s+u0[1]*c],out=-(v[0]*g.up[0]+v[1]*g.up[1]),
+      E=q.cut?Math.min((PIPE_()+1.5)/Math.max(.5,Math.abs(out)),d*.8):Math.min((PIPE_()+1.5)/(Math.max(.2,Math.abs(out))),d*.8),o=[],S=[],end=g.n*TW,vx=v[0]*g.ax[0]+v[1]*g.ax[1],vert=Math.abs(g.ax[1]);
+    const at=f=>{const e=Math.exp(-f/6),t=f/TW,j=Math.min(7,t|0),n=mix(sd[j],sd[Math.min(7,j+1)],t-j),w=lo*(1.3+1.2*n)*u*clamp((end-f)/5+.25),R=R0-Math.max(0,tn)*.5*u*e+w,l=g.side*r*2.06*f/TW+(vx*Math.max(0,tn)*2.4*u+et)*e+lo*n*r*.7*clamp((end-f)/4)+(vert?lo*2.2*u*clamp((end-f)/8):0),y=Math.sin(f)*R;
+      return[g.A[0]+g.up[0]*y+g.ax[0]*l,g.A[1]+g.up[1]*y+g.ax[1]*l+(vert?0:w*.85),Math.cos(f)*R*g.face]};
+    const C=at(pc),b=[C[0]+v[0]*E,C[1]+v[1]*E],cs=R0*g.face*Math.cos(pc),run=f=>sg*Math.exp(-f/7);
+    for(let i=0;i<7;i++){const t=i/7,z=Math.sin(Math.min(1,t*1.12)*1.5708);o.push(mix(b[0],C[0],t),mix(b[1],C[1],t),mix(cs*z,C[2],t*t*t));S.push(t*E*1.2+pc*R0+sg)}
+    const s0=o.length,F=[];for(let i=0;i<=g.m;i++){const f=mix(pc,end,i/g.m);F.push(f);o.push(...at(f));S.push(E*1.2+f*R0+run(f))}const P=o.slice(s0);
+    {const m=o.length,e=o.slice(m-3),k=o.slice(m-6,m-3);let v=e.map((x,j)=>x-k[j]);const l=Math.hypot(...v)||1,L=g.L;v=v.map(x=>x/l);let p=e,sl=S.at(-1);const ct=Math.cos(th/5),st=Math.sin(th/5);
+      for(let i=0;i<6;i++){p=[p[0]+v[0]*L/6+g.ax[0]*g.side*.5,p[1]+v[1]*L/6,p[2]+v[2]*L/6];v=[v[0]*.9+g.ax[0]*g.side*.12,v[1]*.9+.16+lo*.1,v[2]*.9+.05];v=[v[0]*ct-v[1]*st,v[0]*st+v[1]*ct,v[2]];o.push(...p);S.push(sl+=L/6)}}
+    T.add(o,r,1,g.id,g.tone,9,0,S);
+    for(const[i0,w0,H_,s]of g.hr){const i=clamp(i0,1,g.m-1),a=i*3,f0=i0/g.m*end,f=F[i];let t=[P[a+3]-P[a-3],P[a+4]-P[a-2],P[a+5]-P[a-1]];const l=Math.hypot(...t)||1;t=t.map(x=>x/l);
+      /* it stands off the cord the way it always did, turned as far as the cord has turned */
+      const df=f-f0,cd=Math.cos(df),sn=Math.sin(df)*g.face,h0=w0[0]*g.up[0]+w0[1]*g.up[1],ha=w0[0]*g.ax[0]+w0[1]*g.ax[1],h1=h0*cd+w0[2]*sn,z=w0[2]*cd-h0*sn,w=[g.up[0]*h1+g.ax[0]*ha,g.up[1]*h1+g.ax[1]*ha,z],k=run(f),O=[];
+      for(let j=0;j<4;j++){const y=j/3;for(let n=0;n<3;n++)O.push(P[a+n]-t[n]*k+w[n]*(r*.92+H_*.6*Math.sin(y*1.2))+t[n]*s*H_*y)}T.add(O,.13,1,g.id,g.tone*1.4,3,.6)}
+    return C};
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const step=dt=>{const P=MODS.find(m=>m.snap&&m.main);if(!P||!ST.length||calm)return 0;const M=P.main;if(M.length>ST.length)return 0;let more=0;
+    for(const q of ST){const m=M[q.k],{g,u}=q;if(!m)continue;if(!m.on&&!q.D&&!q.cut&&Math.abs(m.x-m.ax)+Math.abs(m.y-m.ay)<.4)continue;
+      const n=m.n,dx=m.on?m.X[n-2]-m.X[n-1]:m.x-m.bx,dy=m.on?m.Y[n-2]-m.Y[n-1]:m.y-m.by,rx=m.on&&m.sag?0:0;
+      if(q.a0===null){const t=(n-2)/(n-1);q.a0=Math.atan2(m.ay+(m.by-m.ay)*t+m.sag*4*t*(1-t)-m.by,m.ax+(m.bx-m.ax)*t-m.bx)}
+      const cut=m.cut>=0;let a=wrap(Math.atan2(dy,dx)-q.a0);
+      if(cut&&!q.cut){q.cut=1;q.ct=0;q.lv=9;q.tv+=RR(8,15)*(Math.random()<.5?-1:1);
+        /* it comes off as far as it can hang straight from the pipe */
+        const down=g.up[1]>.5?.5:0,mx=g.n-1.15;let k=Math.min(mx,RR(1,2.3));k=Math.round(k-down)+down;if(k>mx)k-=1;q.pt=Math.max(0,k)*TW;q.nl=Math.max(1,n-2-m.cut);q.home=[m.bx,m.by]}
+      if(!cut&&q.cut){m.bx=q.home[0];m.by=q.home[1];Object.assign(q,{cut:0,lo:0,lv:0,pc:0,pt:0,a:0,sg:0,to:0,tn:0,et:0,ev:0,th:0,tv:0});m.l2=0;a=0}
+      if(cut)q.ct+=dt;const lim=cut?3.2:1.15;q.a+=(clamp(a,-lim,lim)-q.a)*(1-Math.exp(-dt*(cut?22:38)));
+      /* it holds, and holds, and slips */
+      const tw=cut?0:clamp(Math.max(0,m.strain)*3.4+(m.tg||0)*.2-Math.max(0,m.s)*5,-.4,1.25);q.tn+=(tw-q.tn)*(1-Math.exp(-dt*26));q.wait-=dt;
+      const w=Math.max(0,tw)*6.4*u,df=w-q.to;if(q.wait<=0&&(Math.abs(df)>q.thr||(w<.02&&q.to>0&&Math.abs(df)>.001))){const j=clamp(df,-2.6*u,2.1*u)*(Math.abs(df)<q.thr?1:RR(.75,1.05));q.to=Math.max(0,q.to+j);if(w<.02&&q.to<.12)q.to=0;q.thr=RR(.35,1.3)*u;q.wait=RR(.035,.13);q.ev+=j*(j<0?30:20)*(Math.random()<.5?-1:1);q.tv+=j*RR(1.6,3.4);if(Math.abs(j)>.4*u)mood.creaks&&mood.creaks(.10+.12*Math.abs(j)/u)}
+      q.sg+=(q.to-q.sg)*(1-Math.exp(-dt*42));
+      for(let i=0,h=dt/4;i<4;i++){q.ev+=(-q.et*6400-q.ev*17)*h;q.et+=q.ev*h;q.tv+=(-q.th*1150-q.tv*5.2)*h;q.th+=q.tv*h;if(cut){q.lv+=((1-q.lo)*420-q.lv*13)*h;q.lo+=q.lv*h}}q.et=clamp(q.et,-1.1*u,1.1*u);q.th=clamp(q.th,-1.2,1.2);
+      if(cut&&q.pt){const D_=.13+q.pt/TW*.17,t=clamp((q.ct-.05)/D_);q.pc=q.pt*(t*t*(1.9-.9*t));m.l2=m.l+q.pc*(PIPE_()+g.r)*.92/q.nl}
+      if(cut){const y=Math.sin(q.pc)*(PIPE_()+g.r),l=g.side*g.r*2.06*q.pc/TW;m.bx=q.home[0]+g.up[0]*y+g.ax[0]*l;m.by=q.home[1]+g.up[1]*y+g.ax[1]*l}
+      const D=q.D,z=D||[0,0,0,0,0,0,0];q.e=Math.abs(q.a-z[0])*13+Math.abs(q.sg-z[1])+Math.abs(q.tn-z[2])*2+Math.abs(q.et-z[3])+Math.abs(q.th-z[4])*7+Math.abs(q.lo-z[5])*4+Math.abs(q.pc-z[6])*13;
+      q.r=!cut&&Math.abs(q.a)*13<.16&&q.sg<.05&&q.to<=0&&Math.abs(q.tn)<.04&&Math.abs(q.et)<.05&&Math.abs(q.th)*7<.12&&Math.abs(q.ev)<4&&Math.abs(q.tv)<.4;
+      if(D||q.e>.12)more=Math.max(more,q.r||q.e<.1?0:.02);if(D&&q.r)more=Math.max(more,.02)}
+    return more};
+  const buf=()=>{const s=Math.ceil(LV.w/W*128)+2,sh=Math.min(LV.sn,Math.ceil((Math.max(127*.96*LV.sn/Math.min(W,H))+110)/64)*64);if(PS===s&&TS===sh)return;PS=s;TS=sh;if(!tm){tm={mf:gl.createFramebuffer(),mc:gl.createRenderbuffer(),md:gl.createRenderbuffer(),t:gl.createTexture(),f:gl.createFramebuffer(),st:gl.createTexture(),sf:gl.createFramebuffer()}}else{gl.deleteTexture(tm.t);gl.deleteTexture(tm.st);tm.t=gl.createTexture();tm.st=gl.createTexture()}
+    const N=(t,F)=>{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,F,F===gl.RGBA8?s:sh,F===gl.RGBA8?s:sh);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b)};
+    N(tm.t,gl.RGBA8);N(tm.st,gl.DEPTH_COMPONENT24);gl.bindFramebuffer(gl.FRAMEBUFFER,tm.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tm.t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,tm.sf);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tm.st,0);gl.drawBuffers([gl.NONE]);
+    for(const[b,F]of[[tm.mc,gl.RGBA8],[tm.md,gl.DEPTH_COMPONENT24]]){gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,F,s,s)}gl.bindFramebuffer(gl.FRAMEBUFFER,tm.mf);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,tm.mc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,tm.md);gl.bindFramebuffer(gl.FRAMEBUFFER,null)};
+  const side=g=>g.ax[0]?(g.up[1]<0?0:2):(g.up[0]>0?1:3);
+  const draw=()=>{if(!ST.length||!LV.va)return;const L=ST.filter(q=>q.D?(q.r||q.e>.05):q.e>.12&&!q.r).sort((a,b)=>b.e-a.e).slice(0,small?5:9);if(!L.length)return;buf();scr||(scr=new Tubes(4000));
+    gl.bindVertexArray(null);
+    for(const q of L){const s={...q};if(q.r)Object.assign(q,{a:0,sg:0,tn:0,et:0,ev:0,th:0,tv:0});scr.nv=scr.ni=0;if(q.r){drop(q);q.D=null;q.e=0;continue}again(scr,q);q.D=[q.a,q.sg,q.tn,q.et,q.th,q.lo,q.pc];q.e=0;own(q)}
+    /* the places they are in, joined where they touch */
+    const X=[];for(let s=0;s<4;s++){const v=s%2,l=L.filter(q=>side(q.g)===s).map(q=>{const m=q.g.A[v]+q.g.side*q.g.n*q.g.r*1.03,h=q.g.n*q.g.r*1.03+(small?14:24);return[m-h,m+h]}).sort((a,b)=>a[0]-b[0]);let c=null;for(const[a,b]of l){if(c&&b-c[1]<=126&&a<c[2]+4)c[2]=Math.max(c[2],b);else X.push(c=[s,a,b])}}
+    const{w,h,sn}=LV,pi=pole*1.9;gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);
+    for(const[s,a,b]of X){const v=s%2,mid=s===1?W-pi:s===2?H-pi:pi,x0=v?mid-64:a,y0=v?a:mid-64,len=Math.min(127,b-a),bw=v?127:len,bh=v?len:127,
+        px0=clamp(Math.floor(x0*w/W),0,w-1),px1=clamp(Math.ceil((x0+bw)*w/W),1,w),py1=clamp(h-Math.floor(y0*h/H),1,h),py0=clamp(h-Math.ceil((y0+bh)*h/H),0,h-1),pw=Math.min(PS,px1-px0),ph=Math.min(PS,py1-py0),
+        /* the same shadow map, only the part of it that falls here */
+        fx=x=>(x/W*.96+.02)*sn,fy=y=>((1-y/H)*.96+.02)*sn,ox=Math.round((fx(x0)+fx(x0+bw))/2-TS/2),oy=Math.round((fy(y0)+fy(y0+bh))/2-TS/2),
+        near=ST.filter(q=>side(q.g)===s&&q.g.A[v]>a-70&&q.g.A[v]<b+70),
+        R=[[LV.pn*[0,2,3,1][s],LV.pn],[LV.run[s][0],LV.run[s][1]-LV.run[s][0]]];if(near.length){let c=null;const k0=near[0].k,k1=near.at(-1).k;for(let k=k0;k<=k1;k++){const q=ST[k],g=q.g;if(q.D){c=null;continue}if(c)c[1]=g.i1-c[0];else R.push(c=[g.i0,g.i1-g.i0])}}for(const[i0,i1,x,y]of LV.cr)if(x>x0-60&&x<x0+bw+60&&y>y0-60&&y<y0+bh+60){R.push([i0,i1-i0]);R.push([0,LV.pn*4]);
+          /* round the corner is another bar, with ropes of its own */
+          for(let o=0;o<4;o++)if(o!==s){let hit=false;for(const q of ST)if(side(q.g)===o&&!near.includes(q)&&q.g.A[0]>x0-70&&q.g.A[0]<x0+bw+70&&q.g.A[1]>y0-70&&q.g.A[1]<y0+bh+70){hit=true;near.push(q);if(!q.D)R.push([q.g.i0,q.g.i1-q.g.i0])}if(hit||Math.abs(o-s)!==2)R.push([LV.run[o][0],LV.run[o][1]-LV.run[o][0]])}}
+      const go=()=>{gl.bindVertexArray(LV.va);for(const[o,n]of R)gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,o*4);for(const q of near)if(q.D&&q.b){gl.bindVertexArray(q.b.va);gl.drawElements(gl.TRIANGLES,q.b.n,gl.UNSIGNED_INT,0)}};
+      gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,tm.sf);gl.viewport(-ox,-oy,sn,sn);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(castP.p);gl.uniform2f(castP.u.px,W,H);go();
+      gl.bindTexture(gl.TEXTURE_2D,tm.st);gl.bindFramebuffer(gl.FRAMEBUFFER,tm.mf);gl.viewport(-px0,-py0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(tubeP.p);gl.uniform2f(tubeP.u.px,W,H);gl.uniform1i(tubeP.u.t0,0);gl.uniform4f(tubeP.u.hi,0,0,0,0);gl.uniform4f(tubeP.u.so,sn/TS,sn/TS,-ox/TS,-oy/TS);gl.uniform2f(tubeP.u.fo,px0,py0);go();
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,tm.mf);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,tm.f);gl.blitFramebuffer(0,0,PS,PS,0,0,PS,PS,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,tm.f);gl.bindTexture(gl.TEXTURE_2D,frameT.t);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,px0,py0,0,0,pw,ph)}
+    gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null)};
+  return{set,step,draw,get ST(){return ST}}})();
+MODS.push({step:dt=>live_.step(dt),predraw(){live_.draw()},ropes:live_,ropeT:()=>frameT});
 const frameT=target(),footT=target(),layP=prog(TONE+`uniform sampler2D t0;uniform float k,lin;void main(){vec4 t=texture(t0,v);if(t.a<.003)discard;vec3 c=-log(max(1.-pow(min(t.rgb/t.a,.995),vec3(2.2)),.004))/1.25*k;o=vec4((lin>.5?c:tone(c))*t.a,t.a);}`);
 const lay=(t,to,k,lin)=>{gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);pass(layP,to,[t],u=>{gl.uniform1f(u.k,k);gl.uniform1f(u.lin,lin?1:0)});gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);gl.disable(gl.BLEND)};
 mood.rig={PIPE:PIPE_,
   /* no two lashings share a place on the pipe */
   spread(L,lo,hi){L.sort((a,b)=>a.t-b.t);for(let k=0;k<400;k++){let mv=0;for(let i=0;i<L.length;i++){const a=L[i],m=a.w/2;if(a.t-m<lo){a.t=lo+m;mv=1}if(a.t+m>hi){a.t=hi-m;mv=1}const b=L[i+1];if(b){const g=(a.w+b.w)/2+a.gap-(b.t-a.t);if(g>.01){a.t-=g/2;b.t+=g/2;mv=1}}}if(!mv)break}return L},
-  frame(G){const i=pole*1.9,r=W-i,b=H-i,u=small?.62:1,T=new Tubes(200000),e=24*u;pipe(T,[-30,i],[W+30,i],1);pipe(T,[i,-30],[i,H+30],2);pipe(T,[r,-30],[r,H+30],3);pipe(T,[-30,b],[W+30,b],4);
-    [[i,i],[r,i],[r,b],[i,b]].forEach(([x,y],k)=>crossing(T,x,y,1.8*u,k+3));for(const g of G)stay(T,g);[[[i+e,i],[r-e,i]],[[r,i+e],[r,b-e]],[[i+e,b],[r-e,b]],[[i,i+e],[i,b-e]]].forEach(([a,c],k)=>running(T,a,c,1.55*u,30*u,k+1));shot(T,frameT);this.n=T.nv;on_=G;knots.clear()},
+  frame(G){const i=pole*1.9,r=W-i,b=H-i,u=small?.62:1,T=new Tubes(200000),e=24*u;pipe(T,[-30,i],[W+30,i],1);pipe(T,[i,-30],[i,H+30],2);pipe(T,[r,-30],[r,H+30],3);pipe(T,[-30,b],[W+30,b],4);const pn=T.ni/4;LV.pipe=[0,3,1,2].map(k=>0);LV.pn=pn;
+    [[i,i],[r,i],[r,b],[i,b]].forEach(([x,y],k)=>{const a=T.ni;crossing(T,x,y,1.8*u,k+3);LV.cr=[...(k?LV.cr:[]),[a,T.ni,x,y]]});for(const g of G)stay(T,g);LV.run=[];[[[i+e,i],[r-e,i]],[[r,i+e],[r,b-e]],[[i+e,b],[r-e,b]],[[i,i+e],[i,b-e]]].forEach(([a,c],k)=>{const s=T.ni;running(T,a,c,1.55*u,30*u,k+1);LV.run.push([s,T.ni])});shot(T,frameT,1);this.n=T.nv;live_.set(G);on_=G;knots.clear()},
   foot(y){const i=pole*1.9,u=small?.62:1,T=new Tubes(40000);pipe(T,[-30,y],[W+30,y],5);crossing(T,i,y,1.8*u,9);crossing(T,W-i,y,1.8*u,10);running(T,[i+24*u,y],[W-i-24*u,y],1.55*u,30*u,5);shot(T,footT)},
   draw(to=null,k=1,lin=0){lay(frameT,to,k,lin)},drawFoot(to=null,k=1,lin=0){lay(footT,to,k,lin)},footless(){footT.size(4,4);knotT.size(4,4);knots.clear()}};
 
@@ -1009,7 +1082,7 @@ function lay_knots(L){const S=KS(),k=kd_(),C=Math.ceil(S*1.6*k)/k,n=L.length,wx=
   gl.bindFramebuffer(gl.FRAMEBUFFER,sf);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,st,0);gl.drawBuffers([gl.NONE]);gl.viewport(0,0,sw,sh);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(castP.p);gl.uniform2f(castP.u.px,wx,C);gl.drawElements(gl.TRIANGLES,L[n-1].r1,gl.UNSIGNED_INT,0);
   const mf=gl.createFramebuffer(),mc=gl.createRenderbuffer(),md=gl.createRenderbuffer(),rf=gl.createFramebuffer(),rc=gl.createRenderbuffer();for(const[b,f]of[[mc,gl.RGBA8],[md,gl.DEPTH_COMPONENT24]]){gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,f,w,h)}gl.bindRenderbuffer(gl.RENDERBUFFER,rc);gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,w,h);
   gl.bindFramebuffer(gl.FRAMEBUFFER,rf);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rc);gl.bindFramebuffer(gl.FRAMEBUFFER,mf);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,mc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,md);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(tubeP.p);gl.uniform2f(tubeP.u.px,wx,C);gl.uniform1i(tubeP.u.t0,0);L.forEach((q,i)=>{gl.uniform4f(tubeP.u.hi,q.at[0]-C*(i+.5),q.at[1]-C*.5,W,H);for(const[a,b]of[[q.r0,q.r1],[q.p0,q.p1]])gl.drawElements(gl.TRIANGLES,b-a,gl.UNSIGNED_INT,a*4)});gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);
+  gl.useProgram(tubeP.p);gl.uniform2f(tubeP.u.px,wx,C);gl.uniform1i(tubeP.u.t0,0);gl.uniform4f(tubeP.u.so,1,1,0,0);gl.uniform2f(tubeP.u.fo,0,0);L.forEach((q,i)=>{gl.uniform4f(tubeP.u.hi,q.at[0]-C*(i+.5),q.at[1]-C*.5,W,H);for(const[a,b]of[[q.r0,q.r1],[q.p0,q.p1]])gl.drawElements(gl.TRIANGLES,b-a,gl.UNSIGNED_INT,a*4)});gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,mf);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,rf);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,rf);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,knotT.f);
   const s=knotT.w/KX_;L.forEach((q,i)=>{const x=Math.round(C*k*(i+.5)-s/2),y=Math.round(h/2-s/2),X=(q.slot%KX_)*s,Y=(q.slot/KX_|0)*s;gl.blitFramebuffer(x,y,x+s,y+s,X,Y,X+s,Y+s,gl.COLOR_BUFFER_BIT,gl.NEAREST)});gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.deleteTexture(st);for(const f of[sf,mf,rf])gl.deleteFramebuffer(f);for(const r of[mc,md,rc])gl.deleteRenderbuffer(r);gl.deleteVertexArray(va);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}
@@ -1063,6 +1136,7 @@ function total(){let m=0;for(const v of prog_)m+=v/12;for(const[A,B]of[[X,DX],[Y
 /* and nothing left over in it */
 mood.lie=()=>{X.fill(0);Y.fill(0);VX.fill(0);VY.fill(0);left=0;live=false;total()};
 /* how far out the least and the most of it has come */
+mood.creaks=v=>{creak=Math.max(creak,v)};
 mood.spread=()=>[Math.min(...prog_),Math.max(...prog_)];
 mood.src=(x,y)=>{const d=soft_(AX,AY,x,y);return[x-d[0],y-d[1]]};
 /* the haul: a pull, a breath, a pull */
@@ -1125,7 +1199,7 @@ function run_(m,dt){
   for(let q=0;q<N;q++){
     X[0]=m.x;Y[0]=m.y;X[n-1]=m.bx;Y[n-1]=m.by;if(m.held>0){const k=.22;X[m.held]+=(m.tx-X[m.held])*k;Y[m.held]+=(m.ty-Y[m.held])*k;VX[m.held]=VY[m.held]=0}
     let fx=0,fy=0,px=0,py=0;   /* what the last link pulled back with */
-    for(let i=1;i<n;i++){let ax=0,ay=0;if(i-1!==m.cut){const dx=X[i]-X[i-1],dy=Y[i]-Y[i-1],l=Math.hypot(dx,dy)||1e-4,F=Math.min(Math.max(0,T+m.K*(l-lr)),6e6);ax=dx/l*F+D*(VX[i]-VX[i-1]);ay=dy/l*F+D*(VY[i]-VY[i-1])}
+    for(let i=1;i<n;i++){let ax=0,ay=0;if(i-1!==m.cut){const dx=X[i]-X[i-1],dy=Y[i]-Y[i-1],l=Math.hypot(dx,dy)||1e-4,F=Math.min(Math.max(0,T+m.K*(l-(m.cut>=0&&i-1>m.cut&&m.l2||lr))),6e6);ax=dx/l*F+D*(VX[i]-VX[i-1]);ay=dy/l*F+D*(VY[i]-VY[i-1])}
       if(i>1||m.cut===0){const k=i-1;if(k>0&&k!==m.held){let bx=0,by=0;if(m.cut<0&&k>1&&k<n-2){bx=(X[k-1]+X[k+1]-2*X[k])*B;by=(Y[k-1]+Y[k+1]-2*Y[k])*B}
         VX[k]=(VX[k]+(ax-px+bx)*h)*dm;VY[k]=(VY[k]+(ay-py+by+g)*h)*dm}}
       px=ax;py=ay}
