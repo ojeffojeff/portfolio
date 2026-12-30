@@ -874,6 +874,8 @@ function build(){
   flay();if(W!==was[0]||H!==was[1])stretch();was=[W,H];stand();lace();hook('build');
 }
 
+/* read at once: the address is rewritten long before the sound is built */
+const hush_=/^#(pages|test)$/.test(location.hash);
 /* ---------------- what it sounds like ---------------- */
 /* a real skin in numbers: every way this rectangle can move, each rung by where it was hit.
    the cords round it are strings, and go on after the skin has stopped */
@@ -1018,7 +1020,9 @@ async function rig(ctx,W,H){
   node.connect(low).connect(warm);
   /* overtones of the low note, for speakers too small to move it: the ear fills in the rest */
   const hot=ctx.createWaveShaper(),band=ctx.createBiquadFilter(),top=ctx.createBiquadFilter(),small=ctx.createGain(),hc=new Float32Array(1025);for(let i=0;i<=1024;i++){const x=i/512-1;hc[i]=Math.tanh(x*5+.6)-Math.tanh(.6)}
-  hot.curve=hc;hot.oversample='2x';band.type='highpass';band.frequency.value=330;top.type='lowpass';top.frequency.value=1900;small.gain.value=.105;warm.connect(hot).connect(band).connect(top).connect(small).connect(lim);warm.connect(dry).connect(lim);const cut=ctx.createBiquadFilter();cut.type='highpass';cut.frequency.value=85;warm.connect(cut).connect(con).connect(wet).connect(lim);lim.connect(out).connect(ctx.destination);
+  /* the test pages do all the work of the sound and let none of it out */
+  const door=ctx.createGain();door.gain.value=hush_?0:1;
+  hot.curve=hc;hot.oversample='2x';band.type='highpass';band.frequency.value=330;top.type='lowpass';top.frequency.value=1900;small.gain.value=.105;warm.connect(hot).connect(band).connect(top).connect(small).connect(lim);warm.connect(dry).connect(lim);const cut=ctx.createBiquadFilter();cut.type='highpass';cut.frequency.value=85;warm.connect(cut).connect(con).connect(wet).connect(lim);lim.connect(out).connect(door).connect(ctx.destination);
   /* other things make sounds in the same room: straight into it, and off its walls */
   const bus=ctx.createGain(),far=ctx.createGain();bus.gain.value=.25;far.gain.value=.10;bus.connect(lim);bus.connect(far).connect(con);
   return{send,out,node,bus};
@@ -1059,7 +1063,7 @@ function frame(t){if(dead)return;if((W!==Math.max(280,innerWidth)||H!==Math.max(
     /* only a machine that is slow while little happens is slow. a haul or a new page says nothing about it, and nothing is made less sharp for it */
     calmT=mood.run||slow_.length||mood.moving||mood.prepping||hand.down||since<1.5?0:calmT+raw;
     /* and when whatever else was keeping it busy is over, all of the sharpness comes back */
-    if(raw<.12&&!mood.res&&calmT>1.2&&++seen>40){slow+=(Math.min(.1,raw)-slow)*.05;const to=k=>{tier=k;scale=TIERS[k];seen=0;good=0;slow=.016;build();still=0};
+    if(!window.__t.fixed&&raw<.12&&!mood.res&&calmT>1.2&&++seen>40){slow+=(Math.min(.1,raw)-slow)*.05;const to=k=>{tier=k;scale=TIERS[k];seen=0;good=0;slow=.016;build();still=0};
       if(slow>(tier?.031:.0245)&&tier<3){if(rose)wait_*=4;rose=false;to(tier+1)}else{good=slow<.0195?good+raw:0;if(tier&&good>wait_){rose=true;to(tier-1)}}}}
   requestAnimationFrame(frame)}
 {
@@ -4181,7 +4185,16 @@ if(numb_)(async()=>{
 /* /#pages : every way from one page to another, pressed the way a finger would, timed and looked over. it is written on the screen and goes nowhere else */
 if(walk_)(async()=>{
   const el=document.createElement('div');el.style.cssText='position:fixed;z-index:99;left:0;top:0;width:min(100%,460px);box-sizing:border-box;max-height:100%;overflow:auto;touch-action:pan-y;padding:10px 16px 12px;background:#0c0b0ae8;color:#e9e1d0;font:500 14px/1.36 "Special Gothic",Helvetica,Arial,sans-serif;white-space:pre-wrap;pointer-events:none';document.body.append(el);
-  const say=t=>el.textContent=t,nap_=ms=>new Promise(r=>setTimeout(r,ms)),errs=[];addEventListener('error',e=>errs.push(e.message));addEventListener('unhandledrejection',e=>errs.push(String(e.reason)));
+  let big=false;
+  /* the time the page itself spends on a picture. what is left of the wait is the graphics chip and the browser */
+  let work_=0;const raf_=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf_(t=>{const a=performance.now();try{f(t)}finally{work_+=performance.now()-a}});
+  /* the worst whole second, which an average hides */
+  const seconds=()=>{let from=null,last=null,n=0,low=null,all=0,one_=0,more=0;return{add(t){if(last!==null){const d=t-last;all++;d>42?more++:d>21&&one_++}last=t;if(from===null){from=t;return}n++;if(t-from>=1000){const v=Math.round(n*1000/(t-from));low=low===null?v:Math.min(low,v);from=t;n=0}},get low(){return low},get time(){const p=x=>Math.round(x/Math.max(1,all)*100);return p(all-one_-more)+'% on time, '+p(one_)+'% missed one, '+p(more)+'% missed more'}}};
+  const inside_=m=>(m.time?', '+m.time:'')+(m.low!=null?', worst second '+m.low:'')+(m.work!=null?', own work '+m.work+' ms':'')+(m.wide?', drawn '+m.wide+' wide':'');
+  const box_=()=>{const g=gl.getExtension('WEBGL_debug_renderer_info'),m=performance.memory;return'Graphics: '+gl.getParameter(g?g.UNMASKED_RENDERER_WEBGL:gl.RENDERER)+(navigator.deviceMemory?', device memory '+navigator.deviceMemory+' GB or more':'')+(m?', page memory '+Math.round(m.usedJSHeapSize/1048576)+' MB':'')+', cores '+(navigator.hardwareConcurrency||'?')+'\nVersion: '+document.lastModified+'\n'+navigator.userAgent};
+  const say=t=>el.textContent=t,nap_=ms=>new Promise(r=>setTimeout(r,ms)),errs=[];
+  const error_=s=>{if(!big)errs.push(s);else if(errs.length<8)errs.push('script error: '+String(s).slice(0,160))};
+  addEventListener('error',e=>error_(e.message));addEventListener('unhandledrejection',e=>error_(String(e.reason)));
   try{await navigator.wakeLock.request('screen')}catch{}
   const LO=MODS.find(m=>m.loose).loose,MO_=MODS.find(m=>m.morph).morph,one=s=>[...document.querySelectorAll(s)].find(e=>e.offsetWidth),bar_=()=>[...document.querySelectorAll('#loose .bar button')];
   const main=i=>({press:()=>btns[i],there:()=>cur===i&&settled&&!mood.res&&!LO.ph&&location.hash==='#'+KEYS[i]}),job=s=>({press:()=>one('.list a[href="#work/'+s+'"]'),there:()=>settled&&location.hash==='#work/'+s}),off=i=>({press:()=>LO.ph?bar_()[i]:document.querySelector('#cut'),there:()=>LO.ph==='page'&&LO.page===i&&!MO_.m,rest:1300});
@@ -4194,32 +4207,411 @@ if(walk_)(async()=>{
   const look=w=>{const v=[];if(dead||gl.isContextLost())v.push('graphics ran out');const g=gl.getError();if(g)v.push('drawing error '+g);if(errs.length)v.push(errs.splice(0).join(', '));
     if(!LO.ph){const q=nav.getBoundingClientRect(),a=arts[cur].getBoundingClientRect();if(q.bottom>innerHeight+1||q.top<0)v.push('menu off the screen');if(!mood.res&&a.bottom>q.top+8)v.push('menu on the text');if(!mood.res&&Math.abs(q.top-navAt_)>1.5)v.push('menu painted '+Math.round(navAt_-q.top)+' px off')}
     const row=LO.ph?bar_():[...nav.children];for(const b of row){const r=b.getBoundingClientRect();if(r.right>innerWidth+1||r.left<-1){v.push(b.textContent+' runs off');continue}const h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(h!==b)v.push(b.textContent+' cannot be pressed')}
-    if(v.length)bad.push(w+': '+v.join(', '));return v.length};
-  const move=async(b)=>{const back=b==='back',t=back?{press:()=>bar_().at(-1),there:()=>!LO.ph}:N[b],e=t.press(),f=[];if(!e)return null;
-    let l=performance.now();const s0=l;let end=0,ok=false;e.click();await new Promise(r=>{const q=()=>{const n=performance.now();f.push(n-l);l=n;if(!end&&n-s0>250&&t.there()){end=n+(t.rest||450);ok=true}if(end?n>end:n-s0>(LO.ph||back?24000:7000))r();else requestAnimationFrame(q)};requestAnimationFrame(q)});
-    f.shift();const s=f.reduce((x,y)=>x+y,0);return{fps:Math.round(f.length/s*1000),jam:Math.round(Math.max(...f)),slow:f.filter(x=>x>34).length,ok,s}};
-  const go_=async b=>{if(n===17&&lim.length<2)await limit('a third in');if(n===34&&lim.length<3)await limit('two thirds in');const w=ways.find(x=>x.a===at&&x.b===b),name=at+' to '+(b==='back'?'Put it back':b);say('Testing every page change. Leave it alone.\n'+Math.min(all,n+1)+' of '+all+': '+name);await nap_(250);const m=await move(b);if(!m){bad.push(name+': nothing to press');if(w)w.done={fps:0,jam:0,slow:0};n++;return false}
-    if(!m.ok)bad.push(name+': did not arrive');look(name);if(w&&!w.done){w.done=m;n++}if(b==='Jacket'&&!F_.includes(at))home_=at;at=b==='back'?home_:b;return true};
+    if(v.length){
+      const problem=w+': '+v.join(', ');
+      if(!big||bad.length<512)bad.push(big?problem.replace(' px off',' pixels off'):problem)
+    }
+    return v.length};
+  const move=async(b,run)=>{const back=b==='back',t=back?{press:()=>bar_().at(-1),there:()=>!LO.ph}:N[b],e=t.press(),f=[];if(!e)return null;
+    if(run){
+      // The site advances at most 34 milliseconds per frame, even on the long trip home.
+      const timeout=back?50000:b==='Jacket'&&!LO.ph?100000:LO.ph?35000:16000;
+      let arrived=0;
+      const m=await watch_(timeout,(k,ms)=>{
+        if(!arrived&&ms>250&&t.there()&&!mood.gait()&&(!back||N.Home.there())&&
+           (b!=='Work'||!wide)&&(!J_.includes(b)||mood.openK===J_.indexOf(b)))arrived=ms;
+        return arrived&&ms-arrived>=(t.rest||450)
+      },run,()=>run.press(e));
+      m.ok=!!arrived;return m
+    }
+    let l=performance.now();const s0=l,w0=work_,sec=seconds();let end=0,ok=false;e.click();await new Promise(r=>{const q=()=>{const n=performance.now();f.push(n-l);l=n;sec.add(n);if(!end&&n-s0>250&&t.there()){end=n+(t.rest||450);ok=true}if(end?n>end:n-s0>(LO.ph||back?24000:7000))r();else requestAnimationFrame(q)};requestAnimationFrame(q)});
+    f.shift();const s=f.reduce((x,y)=>x+y,0);return{fps:Math.round(f.length/s*1000),jam:Math.round(Math.max(...f)),slow:f.filter(x=>x>34).length,ok,s,low:sec.low,time:sec.time,work:Math.round((work_-w0)/f.length*10)/10,wide:cv.width}};
+  const go_=async(b,run)=>{
+    if(!run){if(n===17&&lim.length<2)await limit('a third in');if(n===34&&lim.length<3)await limit('two thirds in')}
+    const w=ways.find(x=>x.a===at&&x.b===b),name=run?run.data.where:at+' to '+(b==='back'?'Put it back':b);
+    if(!run){say('Testing every page change. Leave it alone.\n'+Math.min(all,n+1)+' of '+all+': '+name);await nap_(250)}
+    const m=await move(b,run);if(!m){bad.push(name+': nothing to press');if(w)w.done={fps:0,jam:0,slow:0};n++;return false}
+    if(!m.ok)bad.push(name+': did not arrive');if(!run)look(name);if(w&&!w.done){w.done=m;n++}if(b==='Jacket'&&!F_.includes(at))home_=at;at=b==='back'?home_:b;return true};
   /* the shortest way to somewhere that still has an untried way out of it */
   const next=()=>{const seen=new Set([at]),q=[[at,[]]];while(q.length){const[x,p]=q.shift(),o=ways.filter(w=>w.a===x),f=o.find(w=>!w.done);if(f)return[...p,f.b];for(const w of o){const b=w.b==='back'?home_:w.b;if(!seen.has(b)){seen.add(b);q.push([b,[...p,w.b]])}}}return null};
   const text=long=>{const D=ways.filter(w=>w.done&&w.done.fps),nm=w=>w.a+' to '+(w.b==='back'?'Put it back':w.b),T=D.reduce((s,w)=>s+w.done.s,0),av=D.reduce((s,w)=>s+w.done.fps*w.done.s,0)/T,ln=w=>nm(w)+': '+w.done.fps+', stop '+w.done.jam+' ms';
     const r=D.slice().sort((x,y)=>y.done.jam-x.done.jam),u=D.slice().sort((x,y)=>x.done.fps-y.done.fps);
-    return D.length+' of '+all+' changes, '+Math.round(av)+' a second\n'+who()+'\n\nBROKEN: '+(bad.length?bad.length+'\n'+(long?bad:bad.slice(0,6)).join('\n'):'nothing')+(long?'\n\nALL\n'+D.map(ln).join('\n'):'\n\nLONGEST STOPS\n'+r.slice(0,7).map(ln).join('\n')+'\n\nSLOWEST\n'+u.slice(0,7).map(ln).join('\n'))};
-  let last_='',text_=text;const show=()=>{say(text_(false)+last_+'\n\n');const b=document.createElement('button');b.textContent='Copy everything';b.style.cssText='pointer-events:auto;text-decoration:underline;padding:6px 0;font-size:16px';b.onclick=async()=>{const t=text_(true)+last_;try{await navigator.clipboard.writeText(t);b.textContent='Copied. Paste it in the chat.'}catch{el.style.userSelect=el.style.webkitUserSelect='text';el.style.pointerEvents='auto';say(t)}};el.append(b)};
+    return D.length+' of '+all+' changes, '+Math.round(av)+' a second\n'+who()+'\n\nBROKEN: '+(bad.length?bad.length+'\n'+(long?bad:bad.slice(0,6)).join('\n'):'nothing')+(long?'\n\n'+box_()+'\n\nALL\n'+D.map(w=>ln(w)+', '+w.done.slow+' late'+inside_(w.done)).join('\n'):'\n\nLONGEST STOPS\n'+r.slice(0,7).map(ln).join('\n')+'\n\nSLOWEST\n'+u.slice(0,7).map(ln).join('\n'))};
+  let last_='',text_=text;
+  const copyButton=(full,fallback)=>{
+    const b=document.createElement('button');b.textContent='Copy everything';b.style.cssText='pointer-events:auto;text-decoration:underline;padding:6px 0;font-size:16px';
+    b.onclick=async()=>{const t=full();try{await navigator.clipboard.writeText(t);b.textContent='Copied. Paste it in the chat.'}catch{fallback(t)}};
+    el.append(b)
+  };
+  const show=()=>{
+    say(text_(false)+last_+'\n\n');
+    copyButton(()=>text_(true)+last_,t=>{el.style.userSelect=el.style.webkitUserSelect='text';el.style.pointerEvents='auto';say(t)})
+  };
   /* with nothing being drawn at all, how many pictures a second will this browser give? a warm or saving machine is held to 30, and that is not the page being slow */
-  const lim=[],limit=async n=>{window.__t.hold=true;const m=await new Promise(r=>{const g=[];let l=performance.now();const s0=l,q=()=>{const t=performance.now();g.push(t-l);l=t;if(t-s0<700)requestAnimationFrame(q);else{g.sort((a,b)=>a-b);r(Math.round(1000/g[g.length>>1]))}};requestAnimationFrame(q)});window.__t.hold=false;lim.push(n+' '+m);await nap_(120)};
+  const lim=[],limit=async(n,run)=>{
+    const hold=window.__t.hold,g=[];window.__t.hold=true;
+    try{
+      if(run)await watch_(700,(k,ms,d)=>{if(k&&d>0&&g.length<256)g.push(d)},run);
+      else await new Promise(r=>{let l=performance.now();const s0=l,q=()=>{const t=performance.now();g.push(t-l);l=t;if(t-s0<700)requestAnimationFrame(q);else r()};requestAnimationFrame(q)});
+      if(!g.length)throw Error('Could not measure the browser');
+    }finally{window.__t.hold=hold}
+    /* a true count, so a machine that stalls by itself shows here too */
+    const m=Math.round(1000*g.length/g.reduce((a,b)=>a+b,0));lim.push(n+' '+m);
+    if(run)await watch_(120,null,run);else await nap_(120);return m
+  };
   /* a long stay with the jacket, then home. a short visit is timed first, to hold it against */
-  const watch_=(ms,f)=>new Promise(r=>{const g=[];let l=performance.now(),k=0;const s0=l,q=()=>{const n=performance.now();g.push(n-l);l=n;f&&f(k++);if(n-s0<ms)requestAnimationFrame(q);else{g.shift();r({fps:Math.round(g.length/g.reduce((x,y)=>x+y,0)*1000),jam:Math.round(Math.max(...g))})}};requestAnimationFrame(q)});
-  const LONG=120,stay=async()=>{const O=[],put=(n,m)=>O.push(m?n+': '+m.fps+', stop '+m.jam+' ms':n+': nothing to press'),poke=k=>{if(k%45===0)strike(W*(.3+.4*Math.random()),H*(.25+.3*Math.random()),.6)};
+  const watch_=(ms,f,run,start)=>new Promise((resolve,reject)=>{
+    const now=run?run.now:()=>performance.now(),begin=now();
+    const w0=work_,sec=seconds();let last=begin,epoch=run?.data.pauses,k=0,id,frames=0,s=0,jam=0,slow=0;
+    const finish=error=>{
+      cancelAnimationFrame(id);
+      if(run)run.abort=null;
+      if(error)reject(error);else resolve({fps:Math.round(frames/s*1000),jam:Math.round(jam),s,slow,low:sec.low,time:sec.time,work:frames?Math.round((work_-w0)/frames*10)/10:null,wide:cv.width})
+    };
+    const tick=()=>{
+      try{
+        if(run&&document.hidden){id=requestAnimationFrame(tick);return}
+        const t=now(),d=epoch===run?.data.pauses?t-last:0;
+        last=t;epoch=run?.data.pauses;
+        if(run)run.frame(t,d);
+        sec.add(t);if(run?d>0:k>0){frames++;s+=d;jam=Math.max(jam,d);if(d>34)slow++}
+        const done=f&&f(k,t-begin,d);k++;
+        if(t-begin>=ms||run&&done)finish();else id=requestAnimationFrame(tick)
+      }catch(x){finish(x)}
+    };
+    if(run){
+      run.abort=finish;run.deadline=begin+ms+3000;
+      try{if(start)start()}catch(x){finish(x);return}
+    }
+    id=requestAnimationFrame(tick)
+  });
+  const LONG=120,stay=async()=>{const O=[],put=(n,m)=>O.push(m?[n+': '+m.fps+', stop '+m.jam+' ms',', '+m.slow+' late'+inside_(m)]:[n+': nothing to press','']),poke=k=>{if(k%45===0)strike(W*(.3+.4*Math.random()),H*(.25+.3*Math.random()),.6)};
     const trip=async(n,b)=>{const m=await move(b);put(n,m);if(m&&!m.ok)bad.push(n+': did not arrive');look(n);return m};
-    text_=()=>'Stayed on the jacket '+LONG+' seconds\n'+who()+'\n\nBROKEN: '+(bad.length?bad.length+'\n'+bad.join('\n'):'nothing')+'\n\n'+O.join('\n');
+    text_=long=>'Stayed on the jacket '+LONG+' seconds\n'+who()+'\n\nBROKEN: '+(bad.length?bad.length+'\n'+bad.join('\n'):'nothing')+'\n\n'+O.map(([a,b])=>long?a+b:a).join('\n')+(long?'\n\n'+box_():'');
     say('A short visit first. Leave it alone.');await nap_(3500);await limit('start');put('Home before',await watch_(4000,poke));await trip('Cut to jacket, short visit','Jacket');await nap_(3000);await trip('Back home after a short visit','back');await nap_(2500);
     await trip('Cut to jacket again','Jacket');const t0=performance.now(),left=()=>LONG-Math.round((performance.now()-t0)/1000),tick=setInterval(()=>say('Staying on the jacket. Leave it alone.\n'+Math.max(0,left())+' seconds left'),500);
     put('Jacket, first ten seconds',await watch_(10000));while(left()>13)await nap_(500);await limit('on the jacket');while(left()>11)await nap_(200);put('Jacket, last ten seconds',await watch_(10000));clearInterval(tick);say('Going home');
     await trip('Back home after the long stay','back');put('Home after',await watch_(4000,poke));await trip('Home to Work after it','Work');await trip('Work to Home after it','Home');await nap_(1500);await limit('end');look('Home at the end')};
-  try{const pick=await new Promise(r=>{say('Pick a test, then leave it alone. Keep this tab in front.\n\n');[['Every page change, about 4 minutes',0],['Stay on the jacket, then home, about 3 minutes',1]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='display:block;pointer-events:auto;text-decoration:underline;padding:9px 0;font-size:17px';b.onclick=()=>r(v);el.append(b)})});
+  const savedKey='pages-big',homeAfter='Home after the jacket';
+  const mean=a=>a.reduce((v,x)=>v+x,0)/a.length;
+  const median=a=>{a.sort((x,y)=>x-y);return (a[(a.length-1)>>1]+a[a.length>>1])/2};
+  function reportBig(data,long){
+    const {start,rounds,pauses,bad}=data,done=rounds.filter(r=>r.done),first=done[0],last=done.at(-1);
+    const lines=[],rows=[start,...rounds],rate=s=>s.frames*1000/s.s;
+    const measured=r=>r.steps.filter(s=>s.frames);
+    let slower=false,change='',held='';
+    if(done.length>=2&&first.limit&&last.limit){
+      // Give each matching step one vote. Allow one normal frame at either refresh rate.
+      const pairs=measured(first).map(a=>[a,last.steps.find(b=>b.name===a.name&&b.frames)]).filter(p=>p[1]);
+      if(pairs.length){
+        const pace=s=>Math.min(1,rate(s)/s.limit);
+        const before=mean(pairs.map(([a])=>pace(a,first))),after=mean(pairs.map(([,b])=>pace(b,last)));
+        const stop=s=>Math.max(0,s.jam-1000/s.limit);
+        const a=median(pairs.map(([s])=>stop(s,first))),b=median(pairs.map(([,s])=>stop(s,last)));
+        const longer=b>=a*1.5&&b-a>=60;
+        slower=after<=before*.85||longer;const drop=mean(pairs.map(([,b])=>b.limit))<=mean(pairs.map(([a])=>a.limit))*.85;if(drop)held='The browser itself allowed less by the last round.';
+        const loss=([x,y])=>longer?stop(y,last)-stop(x,first):pace(x,first)-pace(y,last);
+        const difference=p=>slower?loss(p):Math.abs(loss(p));
+        const worst=pairs.sort((x,y)=>difference(y)-difference(x))[0];
+        if(slower||Math.round(difference(worst)*100)>0)change=worst[0].name
+      }
+    }
+    if(bad.length||data.finished)lines.push(bad.length?'Broke':slower?'Got slower':'Stayed the same');
+    if(data.lost)lines.push('Graphics stopped at '+data.where);
+    if(held)lines.push(held);
+    if(change)lines.push('Biggest change: '+change);
+    if(pauses)lines.push('Paused '+pauses+(pauses===1?' time':' times')+', the tab was hidden.'+(long?' '+(data.hid||[]).slice(0,12).join('; '):''));
+    lines.push(done.length+(done.length===1?' round':' rounds')+' done. Frames a second, in order');
+    const series=f=>rounds.map(r=>f(r)??'–').join(', ');
+    if(rounds.length){
+      lines.push('Average: '+series(r=>measured(r).length?Math.round(mean(measured(r).map(rate))):null),
+        'Browser allows: '+series(r=>r.limits?.length?(Math.min(...r.limits)===Math.max(...r.limits)?r.limit:Math.min(...r.limits)+' to '+r.limit):null),homeAfter+': '+series(r=>r.steps.find(s=>s.name===homeAfter)?.fps))
+    }
+    const all=rows.flatMap(r=>measured(r).map(s=>({...s,round:r.number})));
+    const label=s=>(s.round?'Round '+s.round+', ':'')+s.name;
+    const line=s=>label(s)+': '+s.fps+', '+s.jam;
+    lines.push('','Longest stops: frames a second, then milliseconds',
+      ...all.slice().sort((a,b)=>b.jam-a.jam).slice(0,5).map(line));
+    if(data.sizes?.length===3)lines.push('','Full, half and full picture: '+data.sizes.map(r=>measured(r).length?Math.round(mean(measured(r).map(rate))):'–').join(', '));
+    lines.push('',bad.length?'BROKEN':'BROKEN: nothing');
+    if(long){
+      lines.push(...bad,'',data.device,'','All steps: frames a second, longest stop in milliseconds');
+      for(const r of rows){
+        lines.push((r.number?'Round '+r.number:'Start')+', '+(r.at?r.at+' minutes in, ':'')+'browser allows '+(r.limits?.join(', ')??'–')+(r.memory?', page memory '+r.memory+' MB':''));
+        for(const s of r.steps)lines.push(s.name+': '+(s.frames?s.fps+', stop '+s.jam+' ms, '+s.late+' late'+inside_(s):'no measurement'))
+      }
+      for(const r of data.sizes||[]){lines.push('',r.label+', '+r.wide+' wide, browser allows '+(r.limits?.join(', ')??'–'));for(const s of r.steps)lines.push(s.name+': '+(s.frames?s.fps+', stop '+s.jam+' ms'+inside_(s):'no measurement'))}
+      const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+      lines.push('','The three longest stops of every step, over 70 ms: when, where, how long, how much of it was the page itself',...(data.stops||[]).map(([t,w,g,o])=>clock(t)+' '+w+': '+g+' ms, own '+o),'','Sharpness, whenever it changed',...(data.sharp||[]).map(([t,w,x])=>clock(t)+' '+w+': '+x+' wide'),'',box_())
+    }else{
+      for(const problem of bad.slice(0,3))lines.push(problem.length>82?problem.slice(0,81)+'…':problem);
+      if(bad.length>3)lines.push('Copy everything for '+(bad.length-3)+' more.')
+    }
+    return lines.join('\n')
+  }
+
+  async function bigTest(){
+    big=true;
+    const minutes=window.__bigMinutes,duration=60000*(Number.isFinite(minutes)?clamp(minutes,0,6.5):6.5);
+    const data=window.__big={device:who().split('\n')[0],start:{number:0,steps:[]},rounds:[],bad,pauses:0,where:'Starting on Home',stops:[],sharp:[]};
+    text_=long=>reportBig(data,long);
+    const paper=document.querySelector('#cv'),scroll=paper.scrollTop,cursor=cv.style.cursor;
+    const held=window.__t.hold,hover={hx:mood.hx,hy:mood.hy,over:mood.over,hv:mood.hv};
+    const save=()=>{try{sessionStorage.setItem(savedKey,JSON.stringify(data))}catch{}};
+    let origin=performance.now(),hidden=null,round=data.start,current=null,finger=null,seed;
+    const now=()=>(hidden??performance.now())-origin;
+    const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+    // Count the time spent sending input between waits, skipping the gap across a pause.
+    let previousFrame,previousWork=work_,wide_=0,allowed=60;
+    const run={now,data,press,frame(t,d){
+      if(current&&d>0){
+        const gap=t-previousFrame;
+        const own=work_-previousWork;
+        current.frames++;current.s+=gap;current.jam=Math.max(current.jam,gap);current.own+=own;current.sec.add(t);
+        if(gap>34)current.late++;
+        if(gap>70){const q=current.stops;q.push([Math.round(t/1000),Math.round(gap),Math.round(own)]);if(q.length>3){q.sort((a,b)=>b[1]-a[1]);q.pop()}}
+      }
+      if(cv.width!==wide_&&data.sharp.length<80)data.sharp.push([Math.round(t/1000),data.where,wide_=cv.width]);
+      previousFrame=t;previousWork=work_
+    }};
+    const wait=(ms,f)=>watch_(ms,f,run);
+    let painted=-Infinity;
+    function progress(){
+      const t=performance.now();
+      if(t-painted>=500){
+        const left=Math.max(0,Math.ceil((duration-now())/60000));
+        say((document.hidden?'Paused while this tab is hidden.\n':'')+data.where+'\n'+
+          (left?left+(left===1?' minute':' minutes')+' left':'Finishing the round'));
+        painted=t
+      }
+      if(!document.hidden&&run.abort&&now()>run.deadline)run.abort(Error('The page stopped drawing'))
+    }
+    function visibility(){
+      if(document.hidden&&hidden===null){hidden=performance.now();data.pauses++;(data.hid??=[]).push(data.where);save()}
+      else if(!document.hidden&&hidden!==null){
+        origin+=performance.now()-hidden;hidden=null;
+        navigator.wakeLock?.request('screen').catch(()=>{})
+      }
+      progress()
+    }
+    function contextLost(){
+      data.lost=true;bad.push(data.where+': the graphics stopped working');save();
+      if(run.abort)run.abort(Error('The graphics stopped working'))
+    }
+
+    // A dispatched touch does not produce a click or scroll the page on its own.
+    function pointer(type,[x,y],target,hovering=false){
+      const e=document.elementFromPoint(x,y);
+      if(!e||target&&!target.contains(e))throw Error('cannot be pressed');
+      const down=type==='pointerdown',moving=type==='pointermove'&&!hovering;
+      finger=down||moving?[x,y]:null;
+      e.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,composed:true,
+        clientX:x,clientY:y,pointerId:hovering?1:73,isPrimary:true,buttons:down||moving?1:0,
+        button:type==='pointermove'||type==='pointercancel'?-1:0,pointerType:hovering?'mouse':'touch',detail:type==='click'?1:0}))
+    }
+    function tap(p,target){
+      pointer('pointerdown',p,target);pointer('pointerup',p,target);
+      if(target)pointer('click',p,target)
+    }
+    function press(e){
+      const r=e.getBoundingClientRect(),p=[r.left+r.width/2,r.top+r.height/2];
+      // Keep the test's project, resume and jacket visits out of the Back button.
+      if(e!==document.querySelector('#cut')&&!e.matches('a'))return tap(p,e);
+      const push=Object.getOwnPropertyDescriptor(history,'pushState');
+      try{history.pushState=history.replaceState;tap(p,e)}
+      finally{if(push)Object.defineProperty(history,'pushState',push);else delete history.pushState}
+    }
+    const between=(a,b)=>u=>[mix(a[0],b[0],u),mix(a[1],b[1],u)];
+    async function drag(ms,path,cancel=false){
+      pointer('pointerdown',path(0));
+      await wait(ms,(_,t)=>pointer('pointermove',path(Math.min(1,t/ms))));
+      pointer(cancel?'pointercancel':'pointerup',finger)
+    }
+    function hidePoint(x,y){
+      // Keep taps clear of links and the extra tap area around each Work item.
+      const top=Math.max(.32*H,Math.min(.68*H,arts[cur].getBoundingClientRect().top-20));
+      for(const p of [[W*x,top*y],[W*.48,top*.7],[W*.4,H*.28]]){
+        if(mood.inSkin(...mood.src(...p))&&!document.elementFromPoint(...p)?.closest('a,nav,button'))return p
+      }
+      throw Error('could not reach the hide')
+    }
+    async function hits(count){
+      for(let i=0;i<count;i++){
+        tap(hidePoint(.27+.46*random(),.48+.46*random()));await wait(110)
+      }
+    }
+    async function hide(){
+      const p=hidePoint(.43,.72);
+      await drag(850,u=>[p[0]+W*.18*Math.sin(5*u),p[1]+H*.09*u]);
+      await hits(9)
+    }
+    async function resume(){
+      if(!N.Resume.there())throw Error('did not arrive');
+      const r=paper.getBoundingClientRect(),x=r.left+r.width*.28,h=r.height;
+      const bottom=Math.max(0,paper.scrollHeight-paper.clientHeight);
+      await drag(1800,u=>{
+        const v=Math.sin(Math.PI*u);paper.scrollTop=bottom*v;
+        return [x,r.top+h*(.78-.56*v)]
+      })
+    }
+    async function jacket(){
+      // Read the moving ends of the stitches. Only the pointer changes the jacket.
+      const {SM,PN,now_}=PAGES[0].dbg,seam=SM.find(s=>s.c==='fr');
+      const along=u=>{
+        const q=seam.S[Math.round(u*(seam.S.length-1))];
+        return between(now_(q.a,q.ha),now_(q.b,q.hb))(.5)
+      };
+      await drag(1050,between(along(0),along(1)));
+      await wait(500);
+      for(const name of ['loL','loR']){
+        const p=PN.find(p=>p.n===name),a=now_(p,[p.mx,p.my]);
+        await drag(950,between(a,[mix(a[0],LO.R.cx,.55),a[1]-LO.R.h*.16]))
+      }
+      const open=seam.S.filter(q=>!q.on).length;
+      if(!open)throw Error('the seam did not open');
+      await drag(1800,along);await wait(600);
+      if(seam.S.filter(q=>!q.on).length>=open)throw Error('the seam did not close')
+    }
+    async function cotton(){
+      const [x,y,right,bottom]=PAGES[1].box(),w=right-x,h=bottom-y;
+      // A fast catch followed by a long pull, then a slow comb across the weave.
+      for(const side of [1,-1]){
+        const p=u=>[x+w*(.5+side*(u-.5)*.64),y+h*(.32+.36*u)];
+        pointer('pointerdown',p(0));pointer('pointermove',p(.32));
+        await wait(1050,(_,t)=>pointer('pointermove',p(.32+.68*Math.min(1,t/1050))));
+        pointer('pointerup',finger);
+        await drag(1400,u=>[x+w*.5+side*Math.min(w*.20,200)*(u-.5),y+h*.54])
+      }
+    }
+    async function sand(){
+      const {cx,cy,w,h}=LO.R;
+      const loop=u=>[cx+w*.31*Math.sin(4*Math.PI*u),cy+h*.29*Math.sin(6*Math.PI*u)];
+      // A finger tunes the plate. Only a moving, unpressed mouse draws through the grains.
+      await drag(2600,loop);
+      await wait(2400,(_,t)=>pointer('pointermove',loop(Math.min(1,t/2400)),null,true))
+    }
+    async function racket(){
+      const {cx,cy,w,h}=LO.R;
+      for(const side of [1,-1,1,-1]){
+        tap([cx+side*w*.09,cy]);await wait(230);
+        await drag(300,between([cx-side*w*.31,cy-h*.14],[cx+side*w*.31,cy+h*.14]));
+        await wait(650)
+      }
+    }
+    async function messy(){
+      // The second press lands before the letters finish moving.
+      for(const i of [1,2,2,0,3,3,1,0,2,3,0]){
+        press(btns[i]);await wait(60+Math.floor(random()*120))
+      }
+      await drag(240,between(hidePoint(.42,.64),[W*.62,H*.4]),true);
+      await wait(9000,(_,t)=>t>2200&&N.Home.there()&&!mood.gait());
+      if(!N.Home.there()||mood.gait())throw Error('did not arrive')
+    }
+
+    async function test(name,action,timed=true){
+      const where=data.where=(round.label||(round.number?'Round '+round.number:'Start'))+', '+name;
+      save();
+      const before=bad.length,fail=x=>bad.push(where+': '+String(x?.message||x).slice(0,160));
+      current=timed?{name,limit:allowed,stops:[],frames:0,s:0,jam:0,late:0,own:0,sec:seconds()}:null;previousFrame=now();previousWork=work_;
+      try{await action()}catch(x){if(!data.lost)fail(x)}
+      try{if(finger)pointer('pointercancel',finger);if(!data.lost)look(where)}catch(x){fail(x)}
+      if(current){
+        current.fps=current.s?Math.round(current.frames*1000/current.s):null;
+        for(const [t,g,o] of current.stops)data.stops.push([t,where,g,o]);delete current.stops;
+        current.low=current.sec.low;current.time=current.sec.time;delete current.sec;current.work=current.frames?Math.round(current.own/current.frames*10)/10:null;delete current.own;current.wide=cv.width;
+        current.jam=Math.round(current.jam);current.ok=bad.length===before;
+        round.steps.push(current);current=null
+      }
+      save();
+      if(data.lost)throw Error('The graphics stopped working')
+    }
+    const visit=(b,name='Open '+b)=>test(name,()=>go_(b,run));
+    const play=(b,action)=>test('Play '+b,()=>{
+      if(!N[b].there())throw Error('did not arrive');
+      return action()
+    });
+    const measure=()=>test('Browser limit',async()=>{
+      allowed=await limit(round.number?'round '+round.number:'start',run);(round.limits??=[]).push(allowed);round.limit=Math.max(...round.limits)
+    },false);
+    const timer=setInterval(progress,500);
+    document.addEventListener('visibilitychange',visibility);
+    cv.addEventListener('webglcontextlost',contextLost);
+    try{
+      window.__t.hold=false;visibility();seed=17;
+      await test('Getting ready',()=>wait(20000,(_,t)=>t>=3500&&!one('#veil:not(.up)')),false);
+      if(!N.Home.there())await visit('Home');
+      await measure();
+      await test('Home before',()=>hits(32));
+      do{
+        seed=17;
+        round={number:data.rounds.length+1,steps:[],at:Math.round(now()/6000)/10,memory:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};data.rounds.push(round);
+        await measure();
+        for(const b of M_){
+          if(b!=='Home')await visit(b);
+          await test('Touch '+b,hide)
+        }
+        await measure();
+        await visit('Work','Work again');
+        for(const b of J_){await visit(b);await visit('Work','Close '+b)}
+        await visit('Experience','Experience again');
+        await visit('Resume');await test('Scroll resume',resume);await visit('Experience','Close resume');
+        // Put it back returns to the page where the tag was pulled.
+        await visit('Home','Home before cutting');
+        await measure();
+        await visit('Jacket');await play('Jacket',jacket);
+        await visit('Cotton');await play('Cotton',cotton);
+        await visit('Sand');await play('Sand',sand);
+        await visit('Racket');await play('Racket',racket);
+        await visit('Jacket','Jacket again');
+        await test('Jacket left alone',()=>wait(20000));
+        await measure();
+        await visit('back',homeAfter);
+        await test('Fast presses',messy);
+        round.done=true;save()
+      }while(round.number<2||now()<duration&&round.number<30);
+      /* the same few changes with a full, a half and again a full picture. if half is quick, painting is what is slow. the second full one shows whether the machine only got warm */
+      const was_=scale;data.sizes=[];window.__t.fixed=true;
+      try{
+        for(const [label,k] of [['Full picture',1],['Half picture',.5],['Full picture again',1]]){
+          seed=17;round={label,steps:[]};data.sizes.push(round);
+          await test('change of size',async()=>{scale=TIERS[0]*k;build();still=0;await wait(1500)},false);round.wide=cv.width;
+          await measure();
+          await test('Hits',()=>hits(20));
+          for(const b of ['Experience','Contact','Work','Home','Jacket'])await visit(b);
+          await visit('back',homeAfter)
+        }
+      }finally{window.__t.fixed=false;scale=was_;build();still=0}
+      if(LO.ph)await visit('back','Put it back again');
+      if(!N.Home.there())await visit('Home','Finish on Home');
+      data.finished=true;
+      try{sessionStorage.removeItem(savedKey)}catch{}
+    }catch(x){
+      if(!data.lost)bad.push(data.where+': '+String(x?.message||x));
+      save()
+    }finally{
+      clearInterval(timer);document.removeEventListener('visibilitychange',visibility);
+      cv.removeEventListener('webglcontextlost',contextLost);
+      window.__t.hold=held;Object.assign(mood,hover);cv.style.cursor=cursor;paper.scrollTop=scroll
+    }
+    return data.finished
+  }
+  try{
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(savedKey));
+      if(saved){
+        const heading='Last run stopped at: '+saved.where+'\n';
+        say(heading+reportBig(saved,false)+'\n');
+        copyButton(()=>heading+reportBig(saved,true),t=>{
+          const table=document.createElement('div');table.textContent=t;
+          table.style.userSelect=table.style.webkitUserSelect='text';table.style.pointerEvents='auto';el.prepend(table)
+        });
+        el.append('\n\n')
+      }
+    }catch{}
+    const pick=await new Promise(r=>{el.append('Pick a test, then leave it alone. Keep this tab in front.\n\n');[['Every page change, about 4 minutes',0],['Stay on the jacket, then home, about 3 minutes',1],['The big one, about 10 minutes',2]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='display:block;pointer-events:auto;text-decoration:underline;padding:9px 0;font-size:17px';b.onclick=()=>r(v);el.append(b)})});
     const after=()=>{last_='\n\nNow open another '+(small?'app':'tab')+', come back, wait two seconds.';show()};
-    if(pick){await stay();after()}else{say('Testing every page change. Leave it alone for about four minutes.');await nap_(4500);await limit('start');await go_('Work');
+    if(pick===2){if(await bigTest())after();else show()}
+    else if(pick){await stay();after()}else{say('Testing every page change. Leave it alone for about four minutes.');await nap_(4500);await limit('start');await go_('Work');
     for(let p,k=0;(p=next())&&k<200;k++)for(const b of p)if(!await go_(b))break;
     while(LO.ph){if(!await go_('back'))break}
     say('Testing fast tapping');for(const i of[1,2,3,0,2,1,3,2,0,1,3,0]){btns[i].click();await nap_(170)}await nap_(2600);if(cur!==0||!settled)bad.push('Fast tapping: did not arrive');look('Fast tapping');
