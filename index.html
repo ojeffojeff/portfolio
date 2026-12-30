@@ -67,7 +67,7 @@ html:not(.tall) article section ul.full{grid-template-columns:1.04fr 1.04fr .84f
 
 /* the small button, and what is written once the hide is down */
 #cut{position:fixed;z-index:4}
-#loose{position:fixed;inset:0;bottom:calc(100% - var(--H,100%));z-index:6;visibility:hidden;pointer-events:none;color:#cfc7b5}#loose.on{visibility:visible}#loose[hidden]{display:none}
+#loose{position:fixed;inset:0;bottom:auto;height:var(--H,100%);z-index:6;visibility:hidden;pointer-events:none;color:#cfc7b5}#loose.on{visibility:visible}#loose[hidden]{display:none}
 #loose button{pointer-events:auto}#loose button:focus-visible{outline-color:#cfc7b5}
 .foot{position:absolute;left:0;right:0;bottom:0;padding:0 46px 34px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px 60px}
 .say{max-width:34em;transition:opacity .5s;font-size:18px;line-height:1.28}.say h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -96,8 +96,8 @@ html:not(.tall) .say{padding-bottom:8px}
 #cv{position:fixed;z-index:5;display:flex;color:#1d1a16;outline:0;font:400 12px/1.2 Carlito,Calibri,"Helvetica Neue",Arial,sans-serif;pointer-events:none;visibility:hidden}
 #cv.on{visibility:visible}#cv.on .sheet{pointer-events:auto}
 /* on nothing but leather the labels are stamped along the foot of it */
-.bk.bk nav{color:#cbc1ad;bottom:calc(100% - var(--H,100%) + max(12px,2vh) + env(safe-area-inset-bottom,0px))!important;transition:color .35s}.bk.bk nav [aria-current=true]{text-decoration:underline 2px;text-underline-offset:.28em}.bk #cut{visibility:hidden}.bk :focus-visible{outline-color:#cbc1ad}.bk #cv:focus-visible{outline:0}
-.bk.bk #p-resume .go{position:fixed;right:max(24px,4vw);bottom:calc(100% - var(--H,100%) + max(12px,2vh) + 10px + env(safe-area-inset-bottom,0px));top:auto;color:#cbc1ad}.bk.bk #p-resume a{text-decoration-color:currentColor;font-size:17px;padding:8px;margin:-8px}.bk.bk.tall #p-resume .go{top:14px;bottom:auto;right:22px}
+.bk.bk nav{color:#cbc1ad;top:var(--H,100%)!important;transform:translateY(calc(-100% - max(12px,2vh) - env(safe-area-inset-bottom,0px)));transition:color .35s}.bk.bk nav [aria-current=true]{text-decoration:underline 2px;text-underline-offset:.28em}.bk #cut{visibility:hidden}.bk :focus-visible{outline-color:#cbc1ad}.bk #cv:focus-visible{outline:0}
+.bk.bk #p-resume .go{position:fixed;right:max(24px,4vw);top:var(--H,100%);transform:translateY(calc(-100% - max(12px,2vh) - 10px - env(safe-area-inset-bottom,0px)));color:#cbc1ad}.bk.bk #p-resume a{text-decoration-color:currentColor;font-size:17px;padding:8px;margin:-8px}.bk.bk.tall #p-resume .go{top:14px;transform:none;right:22px}
 .line .tx li,.line .tx>p{white-space:nowrap}
 .sheet{position:relative;flex:none;align-self:flex-start;opacity:0;transform:translate(var(--dx,0),-26px) rotate(var(--r0)) scale(1.05);transition:opacity .16s,transform .22s ease-in}
 .sheet:nth-child(1){--r:-.35deg;--r0:-2.2deg}.sheet:nth-child(2){--r:.28deg;--r0:1.9deg}
@@ -110,7 +110,7 @@ html:not(.tall) .say{padding-bottom:8px}
 .tx ul{list-style:none}.tx li{padding-left:.8em;position:relative}.tx li::before{content:"•";position:absolute;left:.12em}
 .tx a{color:#24344f;text-decoration-thickness:1px;text-underline-offset:.14em}
 #cv.long{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-mask:linear-gradient(#0000,#000 12px calc(100% - 16px),#0000);mask:linear-gradient(#0000,#000 12px calc(100% - 16px),#0000)}#cv.long.on{pointer-events:auto}#cv.long::-webkit-scrollbar{display:none}
-#cv.one{scroll-snap-type:x mandatory}#cv.one .sheet{scroll-snap-align:center}
+#cv.one{overflow-x:hidden}#cv.one .sheet{--r:-.06deg;--r0:-.7deg}#cv.one.long{touch-action:pan-y}
 .flat .res{display:none}.flat #cv{position:static;display:block;visibility:visible;color:inherit;padding:5vh 6vw;font-size:16px;pointer-events:auto}.flat .sheet{opacity:1;transform:none}.flat .sheet canvas{display:none}.flat .tx a{color:inherit}
 @media(prefers-reduced-motion:reduce){.sheet,#cv.on .sheet{transition:opacity .2s}}
 
@@ -746,7 +746,10 @@ function write(x,el,col){
     for(const q of n.data.matchAll(/[^\s-]+-?|-/g)){r.setStart(n,q.index);r.setEnd(n,q.index+q[0].length);const b=r.getBoundingClientRect(),up=m.fontBoundingBoxAscent,dn=m.fontBoundingBoxDescent,y=b.top+(b.height-up-dn)/2+up;x.fillText(q[0],b.left,y);
       if(a){const last=q.index+q[0].length>=n.data.trimEnd().length;r.setEnd(n,last?q.index+q[0].length:q.index+q[0].length+1);x.fillRect(b.left,y+(small?2:3),r.getBoundingClientRect().right-b.left,small?1:1.3)}}if(cut_){x.globalCompositeOperation=op_;x.fillStyle=col}}
 }
-const label=()=>{const[c,x]=sheet();write(x,nav,'#f00');x.globalCompositeOperation='lighter';write(x,arts[3],'#0f0');upBox(T.nav,c,round_(nav,arts[3]),1,2);line_()};
+/* everything is hung from the top of the window. a phone moves the bottom whenever its own bars come and go.
+   and a row of labels moves closer together when one of them gets longer */
+function snug(el){const s=el.style;s.gap=s.fontSize='';const c=getComputedStyle(el);let g=parseFloat(c.columnGap)||0,f=parseFloat(c.fontSize);while(el.scrollWidth>el.clientWidth+.5&&g>6)s.gap=--g+'px';while(el.scrollWidth>el.clientWidth+.5&&f>10.5)s.fontSize=(f-=.25)+'px'}
+let navAt_=0;const label=()=>{snug(nav);navAt_=nav.getBoundingClientRect().top;const[c,x]=sheet();write(x,nav,'#f00');x.globalCompositeOperation='lighter';write(x,arts[3],'#0f0');upBox(T.nav,c,round_(nav,arts[3]),1,2);line_()};
 const line_=()=>{const b=btns[mood.res?2:cur],r=document.createRange();r.selectNodeContents(b);const q=r.getBoundingClientRect();under=[q.left+q.width/2,q.bottom-(small?0:1),q.width/2+1,small?.8:1.15]};
 function tattoo(){flush();const[c,x]=sheet();x.globalCompositeOperation='lighter';['#f00','#0f0','#00f'].forEach((k,i)=>write(x,arts[i],k));upBox(T.ink,c,round_(arts[0],arts[1],arts[2]),1);label()}
 
@@ -765,12 +768,12 @@ function spread(){const a=arts[1],on=document.createElement('canvas').getContext
 /* how much of the hide the writing may have. returns left, right, floor */
 function seat(o,by=1){root.classList.remove('bk');const o_=o;
   const hx=W/2-edge,half=o?by*(tall?hx*(small?.90:.84):Math.min(W*(small?.40:.372),690*Math.max(1,H/860))):tall?hx*(small?.785:.76):W*(small?.345:.326),L=W/2-half,R=W/2+half,on=document.createElement('canvas').getContext('2d'),from=o?srcOpen:(x,y)=>[x,y];
-  nav.style.left=L+'px';nav.style.width=R-L+'px';const last=nav.lastElementChild,clear_=(b,p)=>{const q=b.getBoundingClientRect();return[0,.15,.3,.45,.6,.75,.9,1].every(f=>[-2,q.height*.33,q.height*.67,q.height+(small?3:7)].every(o=>inSkin(...from(mix(q.left-(o_?14:4),q.right+p,f),q.top+o))))};last.style.marginRight='';
+  nav.style.left=L+'px';nav.style.width=R-L+'px';snug(nav);const nh=nav.offsetHeight,last=nav.lastElementChild,clear_=(b,p)=>{const q=b.getBoundingClientRect();return[0,.15,.3,.45,.6,.75,.9,1].every(f=>[-2,q.height*.33,q.height*.67,q.height+(small?3:7)].every(o=>inSkin(...from(mix(q.left-(o_?14:4),q.right+p,f),q.top+o))))};last.style.marginRight='';
   /* the labels climb until every one of them is on the skin */
-  let foot=o?(tall?H*.062:H*(small?.085:.095)):tall?H*(small?.137:.135):H*(small?.115:.128);for(let j=0;j<24;j++,foot+=4){nav.style.bottom=`calc(100% - ${H-foot}px)`;if([...nav.children].every(b=>o_&&b===last||clear_(b,o_?18:4)))break}
+  let foot=o?(tall?H*.062:H*(small?.085:.095)):tall?H*(small?.137:.135):H*(small?.115:.128);for(let j=0;j<24;j++,foot+=4){nav.style.top=H-foot-nh+'px';if([...nav.children].every(b=>o_&&b===last||clear_(b,o_?18:4)))break}
   /* the last one stands well away from the hole beside it */
   if(o_)for(let k=0;k<100&&!clear_(last,small?28:44);k+=4)last.style.marginRight=k+'px';
-  return[L,R,H-foot-nav.offsetHeight-(small?0:6)]}
+  return[L,R,H-foot-nh-(small?0:6)]}
 function raise(k,li=-1,own){const O=k===1&&wide,tall_=tall,[word,deep]=O&&mood.word?mood.word():WORDS[k],hx=W/2-edge,floor=O?floorO:floor_;{const flat_=k===2&&tall_,tall=tall_&&!O&&!flat_;arts[k].style.top=floor-arts[k].offsetHeight+'px';
   const big=tall?[1,1.13,1.30]:[1,1.03,1.07];
   const[c,x0]=sheet(),[c1,x1]=li<0?[]:sheet();let x=x0;for(const q of li<0?[x0]:[x0,x1]){q.globalCompositeOperation='lighter';q.font=BIG}
@@ -1041,7 +1044,8 @@ addEventListener('pointermove',e=>{if(!e.buttons&&hand.down)lift();if(mood.res){
 document.addEventListener('pointerleave',()=>{mood.over=false;hook('leave')});
 /* let go of a stretched skin and it answers, softly */
 /* a tap turns the page. a hand that stays, or drags, is only touching */
-const lift=()=>{hook('up',hand.x,hand.y);if(hand.down&&hand.ready&&hand.t<.35&&hand.far<14&&!hookAny('tap',hand.x,hand.y))go((cur+1)%4);if(hand.down&&hand.t>.3)say('hit',...at(hand.x,hand.y),.45,1);hand.down=false;say('rub',...at(hand.x,hand.y),0)};addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+/* only the menu turns pages: a press on bare hide just lands, and a touch the phone takes away is never a tap */
+const lift=e=>{hook('up',hand.x,hand.y);if(e.type==='pointerup'&&hand.down&&hand.ready&&hand.t<.35&&hand.far<14)hookAny('tap',hand.x,hand.y);if(hand.down&&hand.t>.3)say('hit',...at(hand.x,hand.y),.45,1);hand.down=false;say('rub',...at(hand.x,hand.y),0)};addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 btns.forEach((b,i)=>b.onclick=()=>{wake();const r=b.getBoundingClientRect();strike(r.left+r.width/2,H*.5,1,i)});
 addEventListener('keydown',e=>{if(e.repeat)return;const d=e.key===' '&&e.target===document.body?1:{ArrowRight:1,ArrowDown:1,ArrowLeft:3,ArrowUp:3}[e.key];if(d){e.preventDefault();wake();strike(W*(.3+Math.random()*.4),H*(.35+Math.random()*.3),1,(cur+d)%4)}});
 const route=()=>{const a=location.hash.slice(1).split('/');if(a[0]==='name')a[0]='home';return[a[0],a.slice(1).join('/')||undefined]};
@@ -2424,7 +2428,7 @@ MODS.push({
   late(){gl.enable(gl.BLEND);drawTag();seamed()},
   loose:{get ph(){return ph},get P(){return P},get order(){return order},get live(){return live_},open:()=>open_(),shut:()=>shut(),goto:i=>turn(i),get page(){return page},get R(){return R_},roomT,get TK(){return TK},get J(){return J},get RP(){return RP},tag:()=>tag,get dims(){return[cx,cy,cn]},drape,pins:()=>pins}
 });
-function open_(at_=0,quiet){if(ph)return;was=location.hash;wake();prep(at_);page=-1;next=at_;pt=0;box.hidden=false;cap.style.opacity=0;nav.inert=document.querySelector('main').inert=cut.inert=true;try{quiet||history.pushState(null,'','#loose/'+PAGES[at_].slug)}catch{}
+function open_(at_=0,quiet){if(ph)return;was=location.hash;wake();prep(at_);page=-1;next=at_;pt=0;box.hidden=false;snug(bar);cap.style.opacity=0;nav.inert=document.querySelector('main').inert=cut.inert=true;try{quiet||history.pushState(null,'','#loose/'+PAGES[at_].slug)}catch{}
   gone=[];skin_=null;begun=false;light();lsay('creak',.8);mood.run=run;mood.paint=paint;
   if(calm||quiet){pt=9;manA=bulb=0;begin(at_);dark=calm?0:1;return}
   shoot();cutAll();takeStart(PAGES[at_]);ph='cut'}
@@ -2786,7 +2790,7 @@ let wheel_=0;addEventListener('wheel',e=>{if(ph!=='page'||pt<.9)return;wheel_=wh
 mood.loose=(on,b)=>{const i=Math.max(0,PAGES.findIndex(p=>p.slug===b));if(on){if(ph==='page')turn(i);else setTimeout(()=>open_(i,true))}else shut(true)};
 /* the pages are written into the bar once all of them are here */
 setTimeout(()=>{for(const p of PAGES){const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>turn(PAGES.indexOf(p));bar.append(b)}
-  const m=document.createElement('button'),q=document.querySelector('#mute');m.className='end';m.textContent=q.textContent;m.onclick=()=>{q.click();m.textContent=q.textContent};const b=document.createElement('button');b.textContent='Put it back';b.onclick=()=>shut();bar.append(m,b);q.addEventListener('click',()=>m.textContent=q.textContent)});
+  const m=document.createElement('button'),q=document.querySelector('#mute');m.className='end';m.textContent=q.textContent;m.onclick=()=>q.click();const b=document.createElement('button');b.textContent='Put it back';b.onclick=()=>shut();bar.append(m,b);const fit=()=>{m.textContent=q.textContent;snug(bar)};q.addEventListener('click',fit);MODS.push({build(){setTimeout(fit)}})});
 /* everything they need is made ahead, one at a time, while nothing is happening */
 const ahead=()=>{const i=PAGES.findIndex((p,k)=>!ready.has(k));if(i<0)return;if(mood.idle>1.2&&!hand.down&&!ph)prep(i);setTimeout(ahead,900)};setTimeout(ahead,4200);
 }
@@ -4070,16 +4074,18 @@ void main(){vec2 p=v*px;vec2 q=min(p,px-p);
 const PG=prog(paperFS);mood.dry(()=>PG);mood.dry(()=>mood.tan,[],1);mood.dry(()=>coverP,[],0,1);
 let pj_=null;
 function*paper_(w){const dp=Math.min(small?2.5:2,devicePixelRatio||1),t=target(),B=gl.createBuffer();
-  try{for(let i=0;i<2;i++){const s=SH[i],H_=s.offsetHeight,c=s.firstElementChild,a=Math.round(w*dp),b=Math.min(4096,Math.round(H_*dp));t.size(a,b);
-    yield*mood.strips(PG,t,[],u=>{gl.uniform2f(u.px,w,H_);gl.uniform1f(u.sd,i?37.4:11.7);gl.uniform1f(u.dp,dp)},20);yield;
+  try{for(let i=0;i<2;i++){const s=SH[i],H_=s.offsetHeight;if(!H_)continue;const c=s.firstElementChild,a=Math.round(w*dp),b=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192,Math.round(H_*dp)),K=Math.max(6,Math.ceil(b/380));t.size(a,b);
+    yield*mood.strips(PG,t,[],u=>{gl.uniform2f(u.px,w,H_);gl.uniform1f(u.sd,i?37.4:11.7);gl.uniform1f(u.dp,dp)},Math.max(20,Math.ceil(b/110)));yield;
     /* asked for now and fetched when it is there, so nobody stands waiting */
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER,B);gl.bufferData(gl.PIXEL_PACK_BUFFER,a*b*4,gl.STREAM_READ);gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.readPixels(0,0,a,b,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
     const y=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();do yield;while(gl.clientWaitSync(y,0,0)===gl.TIMEOUT_EXPIRED);gl.deleteSync(y);
-    const x=c.getContext('2d'),K=6;for(let q=0;q<K;q++){const y0=Math.round(b*q/K),y1=Math.round(b*(q+1)/K),im=x.createImageData(a,y1-y0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,B);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,y0*a*4,im.data);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);if(!q){c.width=a;c.height=b}x.putImageData(im,0,y0);yield}}}
+    const x=c.getContext('2d');for(let q=0;q<K;q++){const y0=Math.round(b*q/K),y1=Math.round(b*(q+1)/K),im=x.createImageData(a,y1-y0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,B);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,y0*a*4,im.data);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);if(!q){c.width=a;c.height=b}x.putImageData(im,0,y0);yield}}}
   finally{gl.deleteBuffer(B);gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)}}
 function sheets_(w,h){const key=[w,h,devicePixelRatio,tall].join();if(key===made_)return;made_=key;pj_&&pj_.return();pj_=paper_(w)}
 /* as large as it can be written with all of it still showing */
-function lay_(){const one=tall,gap=one?14:small?12:Math.round(W*.012),top=one?small?46:64:small?12:Math.round(H*.034),bot=H-(one?small?54:70:small?42:Math.max(54,H*.068)),h=Math.round(bot-top),
+/* a tall screen gets it as one long sheet, so nothing is waiting out of sight at the side */
+const P2=[...TX[1].childNodes];
+function lay_(){const one=tall;if((SH[1].style.display==='none')!==one){TX[one?0:1].append(...P2);SH[1].style.display=one?'none':''}const gap=one?14:small?12:Math.round(W*.012),top=one?small?46:64:small?12:Math.round(H*.034),bot=H-(one?small?54:70:small?42:Math.max(54,H*.068)),h=Math.round(bot-top),
     w=one?Math.min(760,W-(small?40:90)):Math.round(Math.min(W*(small?.9:.955)-gap,h*2.6)/2),pd=small?16:Math.round(w*.029),X=one?Math.round((W-w)/2):Math.round(W/2-w-gap/2);cv_.classList.toggle('one',one);
   Object.assign(cv_.style,{left:(one?0:X)+'px',top:top+'px',width:(one?W:w*2+gap)+'px',height:h+'px',gap:gap+'px',paddingInline:one?X+'px':0,boxSizing:'border-box'});
   SH.forEach(s=>{s.style.width=w+'px';s.style.height=''});TX.forEach(t=>{t.style.padding=`${Math.round(pd*.8)}px ${pd}px`;t.style.lineHeight=''});
@@ -4087,7 +4093,7 @@ function lay_(){const one=tall,gap=one?14:small?12:Math.round(W*.012),top=one?sm
   /* on a wide screen every line stays one line, the way it was typed */
   if(!small&&!one){cv_.classList.add('line');cv_.style.fontSize='20px';const r=document.createRange();let m=0;cv_.querySelectorAll('li,.tx>p:not(.at)').forEach(l=>{r.selectNodeContents(l);l.tagName==='LI'?m=Math.max(m,l.scrollWidth):m=Math.max(m,l.scrollWidth)});hi=20*(w-pd*2)/Math.max(m,1)*.992}
   if(!fits(hi)){for(let i=0;i<12;i++){const m=(lo+hi)/2;fits(m)?lo=m:hi=m}}else lo=hi;
-  const least=small?one?12.8:11.5:0,scroll=lo<least;fits(Math.max(lo,least));cv_.classList.toggle('long',scroll);
+  const least=small?one?12.8:11.5:one?15:0,scroll=lo<least;fits(Math.max(lo,least));cv_.classList.toggle('long',scroll);
   /* both are set alike, and each ends where its own writing ends */
   if(!scroll){let a=1.2,b=1.72;for(let i=0;i<9;i++){const m=(a+b)/2;TX.forEach(t=>t.style.lineHeight=m);TX.every(t=>t.offsetHeight<=h)?a=m:b=m}TX.forEach(t=>t.style.lineHeight=a)}
   SH.forEach((s,i)=>s.style.height=TX[i].offsetHeight+'px');if(!scroll)cv_.style.top=top+Math.max(0,(h-Math.max(...SH.map(s=>s.offsetHeight)))/2)+'px';sheets_(w,h)}
@@ -4137,7 +4143,7 @@ const sheet_=document.getElementById('type'),type_=new Promise(r=>{if(sheet_.med
 /* the rope is running anyway: if the letters come while it does, the hide is made once, with them, and not twice */
 await made();await Promise.race([type_,new Promise(r=>setTimeout(r,Math.max(60,rope_-650-performance.now())))]);shut=false;built=true;build();
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{if(dead)return;build();still=0},60)});
-const numb_=location.hash==='#test';
+const numb_=location.hash==='#test',walk_=location.hash==='#pages';
 {const[a,b]=route();go(Math.max(0,KEYS.indexOf(a)));if(a==='loose'){try{history.replaceState(null,'','#loose'+(b?'/'+b:''))}catch{}mood.loose(true,b)}else b&&mood.route(b)}
 /* the letters walk to their places, the drum is made and everything is drawn once, all of it behind the rope.
    then the dark lifts, with one silent beat, so it is seen to be a skin */
@@ -4171,6 +4177,56 @@ if(numb_)(async()=>{
     say('Done. Screenshot this.\n\n'+L.join('\n')+'\nLeft alone: draws '+i.drawn+' a second\nReady in '+(first/1000).toFixed(1)+' s\nSharpness '+Math.round(TIERS[tier]*100)+'%, '+full+' then '+w0()+' wide\nScreen '+innerWidth+' x '+innerHeight+' at '+devicePixelRatio+'\n'+chip+'\n'+br+', '+os);
   }catch(x){say('It stopped here. Screenshot this.\n\n'+L.join('\n')+'\n'+(dead||gl.isContextLost()?'The graphics ran out.':String(x&&x.message||x))+'\n'+chip)}
   cv.addEventListener('webglcontextlost',()=>say('The graphics ran out. Screenshot this.\n\n'+L.join('\n')+'\n'+chip));
+})();
+/* /#pages : every way from one page to another, pressed the way a finger would, timed and looked over. it is written on the screen and goes nowhere else */
+if(walk_)(async()=>{
+  const el=document.createElement('div');el.style.cssText='position:fixed;z-index:99;left:0;top:0;width:min(100%,460px);box-sizing:border-box;max-height:100%;overflow:auto;touch-action:pan-y;padding:10px 16px 12px;background:#0c0b0ae8;color:#e9e1d0;font:500 14px/1.36 "Special Gothic",Helvetica,Arial,sans-serif;white-space:pre-wrap;pointer-events:none';document.body.append(el);
+  const say=t=>el.textContent=t,nap_=ms=>new Promise(r=>setTimeout(r,ms)),errs=[];addEventListener('error',e=>errs.push(e.message));addEventListener('unhandledrejection',e=>errs.push(String(e.reason)));
+  try{await navigator.wakeLock.request('screen')}catch{}
+  const LO=MODS.find(m=>m.loose).loose,MO_=MODS.find(m=>m.morph).morph,one=s=>[...document.querySelectorAll(s)].find(e=>e.offsetWidth),bar_=()=>[...document.querySelectorAll('#loose .bar button')];
+  const main=i=>({press:()=>btns[i],there:()=>cur===i&&settled&&!mood.res&&!LO.ph&&location.hash==='#'+KEYS[i]}),job=s=>({press:()=>one('.list a[href="#work/'+s+'"]'),there:()=>settled&&location.hash==='#work/'+s}),off=i=>({press:()=>LO.ph?bar_()[i]:document.querySelector('#cut'),there:()=>LO.ph==='page'&&LO.page===i&&!MO_.m,rest:1300});
+  const N={Home:main(0),Work:main(1),Experience:main(2),Contact:main(3),Autotealic:job('autotealic'),Zomato:job('zomato'),History:job('history'),
+    Resume:{press:()=>document.querySelector('.res'),there:()=>document.querySelector('#cv').classList.contains('on'),rest:700},Jacket:off(0),Cotton:off(1),Sand:off(2),Racket:off(3)};
+  const ways=[],M_=['Home','Work','Experience','Contact'],J_=['Autotealic','Zomato','History'],F_=['Jacket','Cotton','Sand','Racket'],way=(a,b)=>a!==b&&ways.push({a,b});
+  for(const a of[...M_,...J_,'Resume'])for(const b of M_)way(a,b);for(const j of J_)way('Work',j);way('Experience','Resume');for(const a of M_)way(a,'Jacket');for(const a of F_)for(const b of F_)way(a,b);for(const a of F_)way(a,'back');
+  const who=()=>{const u=navigator.userAgent;return(/Edg/.test(u)?'Edge':/CriOS|Chrome/.test(u)?'Chrome':/FxiOS|Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'Other')+(/iPhone/.test(u)?' on iPhone':/iPad/.test(u)?' on iPad':/Android/.test(u)?' on Android':'')+', '+innerWidth+' x '+innerHeight+' at '+devicePixelRatio+', sharpness '+Math.round(TIERS[tier]*100)+'%, '+location.host+'\nBrowser allows: '+lim.join(', ')},all=ways.length,bad=[];let at='Home',home_='Home',n=0;
+  /* what a person would call broken: the menu off the window, over the words, or not where it was painted */
+  const look=w=>{const v=[];if(dead||gl.isContextLost())v.push('graphics ran out');const g=gl.getError();if(g)v.push('drawing error '+g);if(errs.length)v.push(errs.splice(0).join(', '));
+    if(!LO.ph){const q=nav.getBoundingClientRect(),a=arts[cur].getBoundingClientRect();if(q.bottom>innerHeight+1||q.top<0)v.push('menu off the screen');if(!mood.res&&a.bottom>q.top+8)v.push('menu on the text');if(!mood.res&&Math.abs(q.top-navAt_)>1.5)v.push('menu painted '+Math.round(navAt_-q.top)+' px off')}
+    const row=LO.ph?bar_():[...nav.children];for(const b of row){const r=b.getBoundingClientRect();if(r.right>innerWidth+1||r.left<-1){v.push(b.textContent+' runs off');continue}const h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(h!==b)v.push(b.textContent+' cannot be pressed')}
+    if(v.length)bad.push(w+': '+v.join(', '));return v.length};
+  const move=async(b)=>{const back=b==='back',t=back?{press:()=>bar_().at(-1),there:()=>!LO.ph}:N[b],e=t.press(),f=[];if(!e)return null;
+    let l=performance.now();const s0=l;let end=0,ok=false;e.click();await new Promise(r=>{const q=()=>{const n=performance.now();f.push(n-l);l=n;if(!end&&n-s0>250&&t.there()){end=n+(t.rest||450);ok=true}if(end?n>end:n-s0>(LO.ph||back?24000:7000))r();else requestAnimationFrame(q)};requestAnimationFrame(q)});
+    f.shift();const s=f.reduce((x,y)=>x+y,0);return{fps:Math.round(f.length/s*1000),jam:Math.round(Math.max(...f)),slow:f.filter(x=>x>34).length,ok,s}};
+  const go_=async b=>{if(n===17&&lim.length<2)await limit('a third in');if(n===34&&lim.length<3)await limit('two thirds in');const w=ways.find(x=>x.a===at&&x.b===b),name=at+' to '+(b==='back'?'Put it back':b);say('Testing every page change. Leave it alone.\n'+Math.min(all,n+1)+' of '+all+': '+name);await nap_(250);const m=await move(b);if(!m){bad.push(name+': nothing to press');if(w)w.done={fps:0,jam:0,slow:0};n++;return false}
+    if(!m.ok)bad.push(name+': did not arrive');look(name);if(w&&!w.done){w.done=m;n++}if(b==='Jacket'&&!F_.includes(at))home_=at;at=b==='back'?home_:b;return true};
+  /* the shortest way to somewhere that still has an untried way out of it */
+  const next=()=>{const seen=new Set([at]),q=[[at,[]]];while(q.length){const[x,p]=q.shift(),o=ways.filter(w=>w.a===x),f=o.find(w=>!w.done);if(f)return[...p,f.b];for(const w of o){const b=w.b==='back'?home_:w.b;if(!seen.has(b)){seen.add(b);q.push([b,[...p,w.b]])}}}return null};
+  const text=long=>{const D=ways.filter(w=>w.done&&w.done.fps),nm=w=>w.a+' to '+(w.b==='back'?'Put it back':w.b),T=D.reduce((s,w)=>s+w.done.s,0),av=D.reduce((s,w)=>s+w.done.fps*w.done.s,0)/T,ln=w=>nm(w)+': '+w.done.fps+', stop '+w.done.jam+' ms';
+    const r=D.slice().sort((x,y)=>y.done.jam-x.done.jam),u=D.slice().sort((x,y)=>x.done.fps-y.done.fps);
+    return D.length+' of '+all+' changes, '+Math.round(av)+' a second\n'+who()+'\n\nBROKEN: '+(bad.length?bad.length+'\n'+(long?bad:bad.slice(0,6)).join('\n'):'nothing')+(long?'\n\nALL\n'+D.map(ln).join('\n'):'\n\nLONGEST STOPS\n'+r.slice(0,7).map(ln).join('\n')+'\n\nSLOWEST\n'+u.slice(0,7).map(ln).join('\n'))};
+  let last_='',text_=text;const show=()=>{say(text_(false)+last_+'\n\n');const b=document.createElement('button');b.textContent='Copy everything';b.style.cssText='pointer-events:auto;text-decoration:underline;padding:6px 0;font-size:16px';b.onclick=async()=>{const t=text_(true)+last_;try{await navigator.clipboard.writeText(t);b.textContent='Copied. Paste it in the chat.'}catch{el.style.userSelect=el.style.webkitUserSelect='text';el.style.pointerEvents='auto';say(t)}};el.append(b)};
+  /* with nothing being drawn at all, how many pictures a second will this browser give? a warm or saving machine is held to 30, and that is not the page being slow */
+  const lim=[],limit=async n=>{window.__t.hold=true;const m=await new Promise(r=>{const g=[];let l=performance.now();const s0=l,q=()=>{const t=performance.now();g.push(t-l);l=t;if(t-s0<700)requestAnimationFrame(q);else{g.sort((a,b)=>a-b);r(Math.round(1000/g[g.length>>1]))}};requestAnimationFrame(q)});window.__t.hold=false;lim.push(n+' '+m);await nap_(120)};
+  /* a long stay with the jacket, then home. a short visit is timed first, to hold it against */
+  const watch_=(ms,f)=>new Promise(r=>{const g=[];let l=performance.now(),k=0;const s0=l,q=()=>{const n=performance.now();g.push(n-l);l=n;f&&f(k++);if(n-s0<ms)requestAnimationFrame(q);else{g.shift();r({fps:Math.round(g.length/g.reduce((x,y)=>x+y,0)*1000),jam:Math.round(Math.max(...g))})}};requestAnimationFrame(q)});
+  const LONG=120,stay=async()=>{const O=[],put=(n,m)=>O.push(m?n+': '+m.fps+', stop '+m.jam+' ms':n+': nothing to press'),poke=k=>{if(k%45===0)strike(W*(.3+.4*Math.random()),H*(.25+.3*Math.random()),.6)};
+    const trip=async(n,b)=>{const m=await move(b);put(n,m);if(m&&!m.ok)bad.push(n+': did not arrive');look(n);return m};
+    text_=()=>'Stayed on the jacket '+LONG+' seconds\n'+who()+'\n\nBROKEN: '+(bad.length?bad.length+'\n'+bad.join('\n'):'nothing')+'\n\n'+O.join('\n');
+    say('A short visit first. Leave it alone.');await nap_(3500);await limit('start');put('Home before',await watch_(4000,poke));await trip('Cut to jacket, short visit','Jacket');await nap_(3000);await trip('Back home after a short visit','back');await nap_(2500);
+    await trip('Cut to jacket again','Jacket');const t0=performance.now(),left=()=>LONG-Math.round((performance.now()-t0)/1000),tick=setInterval(()=>say('Staying on the jacket. Leave it alone.\n'+Math.max(0,left())+' seconds left'),500);
+    put('Jacket, first ten seconds',await watch_(10000));while(left()>13)await nap_(500);await limit('on the jacket');while(left()>11)await nap_(200);put('Jacket, last ten seconds',await watch_(10000));clearInterval(tick);say('Going home');
+    await trip('Back home after the long stay','back');put('Home after',await watch_(4000,poke));await trip('Home to Work after it','Work');await trip('Work to Home after it','Home');await nap_(1500);await limit('end');look('Home at the end')};
+  try{const pick=await new Promise(r=>{say('Pick a test, then leave it alone. Keep this tab in front.\n\n');[['Every page change, about 4 minutes',0],['Stay on the jacket, then home, about 3 minutes',1]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='display:block;pointer-events:auto;text-decoration:underline;padding:9px 0;font-size:17px';b.onclick=()=>r(v);el.append(b)})});
+    const after=()=>{last_='\n\nNow open another '+(small?'app':'tab')+', come back, wait two seconds.';show()};
+    if(pick){await stay();after()}else{say('Testing every page change. Leave it alone for about four minutes.');await nap_(4500);await limit('start');await go_('Work');
+    for(let p,k=0;(p=next())&&k<200;k++)for(const b of p)if(!await go_(b))break;
+    while(LO.ph){if(!await go_('back'))break}
+    say('Testing fast tapping');for(const i of[1,2,3,0,2,1,3,2,0,1,3,0]){btns[i].click();await nap_(170)}await nap_(2600);if(cur!==0||!settled)bad.push('Fast tapping: did not arrive');look('Fast tapping');
+    await limit('end');after()}
+    let away=0;document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const h0=innerHeight;await nap_(1800);away++;const k=bad.length;look('Coming back');last_='\n\nCame back '+away+' time'+(away>1?'s':'')+': '+(bad.length>k?'broken':'fine')+(h0!==innerHeight?', window went '+h0+' to '+innerHeight:'')+'. Screenshot this.';show()});
+  }catch(x){bad.push('The test stopped: '+(x&&x.message||x));show()}
+  window.__walk={text,ways,bad};
 })();
 }})
 </script>
