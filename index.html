@@ -236,7 +236,15 @@ const prog=(f,vs=VS)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SH
   gl.linkProgram(p);PR.push(p);let u=null;const look=()=>{u={};if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)+gl.getAttachedShaders(p).map(x=>gl.getShaderInfoLog(x)).join());for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}return u};return{p,get u(){return u||look()}}};
 const tex=(mip)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t};
 const POOL=[],nil=t=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)};   /* what is not needed any more is let go of */
-const target=(half)=>{const t=tex(),f=gl.createFramebuffer(),q={t,size(w,h){this.w=w=Math.max(4,w|0);this.h=h=Math.max(4,h|0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,half?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,half?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)},f};POOL.push(q);return q};
+/* a large sheet that is done with lies ready for a moment for whoever asks for the same size next: a change of page asks for thirty, and making each of them new is what it used to wait for.
+   it is wiped before it is handed on, and a little later all that nobody took is let go of */
+const BIN=[];let bin_=0,cut_=false;const heavy=(w,h,half)=>w*h*(half?8:4),
+ lay_by=(t,w,h,half)=>{const b=heavy(w,h,half),cap=(Math.min(innerWidth,innerHeight)<600?56:220)*1e6;while(BIN.length&&BIN.reduce((s,x)=>s+x.b,b)>cap)gl.deleteTexture(BIN.shift().t);BIN.push({t,w,h,half,b});clearTimeout(bin_);bin_=setTimeout(()=>{for(const x of BIN)gl.deleteTexture(x.t);BIN.length=0},2500)};
+const target=(half)=>{half=!!half;const f=gl.createFramebuffer(),q={t:tex(),size(w,h){const w0=this.w,h0=this.h;w=Math.max(4,w|0);h=Math.max(4,h|0);let t=this.t;
+  if(w0*h0>2e5&&(w!==w0||h!==h0)){lay_by(t,w0,h0,half);t=this.t=tex()}
+  this.w=w;this.h=h;const i=w*h>2e5?BIN.findIndex(x=>x.w===w&&x.h===h&&x.half===half):-1;
+  if(i>=0){const o=BIN.splice(i,1)[0].t;if(t!==o)gl.deleteTexture(t);t=this.t=o;gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);if(cut_)gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(cut_)gl.enable(gl.SCISSOR_TEST);return}
+  gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,half?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,half?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)},f,/* the same sheet again when it is the right size already: only for who draws over all of it */keep(w,h){if(this.w!==Math.max(4,w|0)||this.h!==Math.max(4,h|0))this.size(w,h)}};POOL.push(q);return q};
 const pass=(p,to,ts,set)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,to?to.f:null);gl.viewport(0,0,to?to.w:cv.width,to?to.h:cv.height);gl.useProgram(p.p);ts.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t.t||t);gl.uniform1i(p.u['t'+i],i)});set&&set(p.u);gl.drawArrays(gl.TRIANGLES,0,3)};
 const up=(t,src,mip,few)=>{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);few===2?gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,src):few===3?gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB565,gl.RGB,gl.UNSIGNED_SHORT_5_6_5,src):gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);mip&&gl.generateMipmap(gl.TEXTURE_2D)};
 const upBox=(t,c,box,mip,few)=>{const w=c.width,h=c.height,x0=Math.max(0,Math.floor(box[0]*D)-2),y0=Math.max(0,Math.floor(box[1]*D)-2),x1=Math.min(w,Math.ceil(box[2]*D)+2),y1=Math.min(h,Math.ceil(box[3]*D)+2),a=x1-x0,b=y1-y0;if(!(a>0&&b>0)||a*b>w*h*.85){up(t,c,mip,few);return}
@@ -586,7 +594,7 @@ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);for(const[l,o]of[[0,
 const T={shape:tex(),sim:tex(),ink:tex(1),nav:tex(1),cast:tex(),hide:target(true),soft:target(),meat:target(),back:target(),behind:tex(),flesh:tex(),pull:tex()},Wd=[tex(),tex(),tex(),tex()],Cl=[target(),target(),target()],Lv=[0,0,0,0,0].map(()=>target()),Tm=[0,0,0,0,0].map(()=>target()),Ck=[target(),target(),target()];
 const KX=[2.75,2.90,3.20,1.62,5,.92,0,.36,.52,.60];
 const BIG='600 400px Antonio,"Arial Narrow",sans-serif';
-const soften=(src,out,tmp,w,h,sig)=>{const s_=sig*D;if(s_<1.36&&w===cv.width){out.size(w,h);tmp.size(w,h);const k=1/(2*s_*s_);pass(blurS,tmp,[src],q=>{gl.uniform2f(q.d,1/w,0);gl.uniform1f(q.s,k)});pass(blurS,out,[tmp],q=>{gl.uniform2f(q.d,0,1/h);gl.uniform1f(q.s,k)});return}out.size(w,h);tmp.size(w,h);const r=sig*D/3.3;pass(blur,tmp,[src],q=>gl.uniform2f(q.d,r/cv.width,0));pass(blur,out,[tmp],q=>gl.uniform2f(q.d,0,r/cv.height))};
+const soften=(src,out,tmp,w,h,sig)=>{const s_=sig*D;if(s_<1.36&&w===cv.width){out.keep(w,h);tmp.keep(w,h);const k=1/(2*s_*s_);pass(blurS,tmp,[src],q=>{gl.uniform2f(q.d,1/w,0);gl.uniform1f(q.s,k)});pass(blurS,out,[tmp],q=>{gl.uniform2f(q.d,0,1/h);gl.uniform1f(q.s,k)});return}out.keep(w,h);tmp.keep(w,h);const r=sig*D/3.3;pass(blur,tmp,[src],q=>gl.uniform2f(q.d,r/cv.width,0));pass(blur,out,[tmp],q=>gl.uniform2f(q.d,0,r/cv.height))};
 
 /* ---------------- the outline is the animal's ---------------- */
 /* along the spine from neck to tail, then across it. one flank, then the other; no two legs alike */
@@ -797,7 +805,7 @@ function raise(k,li=-1,own){const O=k===1&&wide,tall_=tall,[word,deep]=O&&mood.w
 function redden(x){const a=arts[2].querySelector('.res'),r=document.createRange(),cs=getComputedStyle(a);r.selectNodeContents(a);const b=r.getBoundingClientRect();x.save();x.font=`700 ${cs.fontSize} ${cs.fontFamily}`;const m=x.measureText('Hg'),y=b.top+(b.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent;x.fillStyle=x.strokeStyle='#f00';x.lineWidth=parseFloat(cs.fontSize)*.035;x.lineJoin='round';x.fillText('Resume',b.left,y);x.strokeText('Resume',b.left,y);x.fillRect(b.left,y+(small?3:4),b.width,small?1.5:2);x.restore()}
 /* soft: a few passes a frame, on five others, which then take their places */
 const sinks=()=>{const w=cv.width,h=cv.height,u=small?.5:1,N=Lv.map(()=>target_()),L=[];let bx=null;
-  const inside=(m,f)=>{const x0=Math.max(0,Math.floor((bx[0]-m)*D)),y0=Math.max(0,Math.floor((bx[1]-m)*D)),x1=Math.min(w,Math.ceil((bx[2]+m)*D)),y1=Math.min(h,Math.ceil((bx[3]+m)*D));gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,h-y1,Math.max(1,x1-x0),Math.max(1,y1-y0));f();gl.disable(gl.SCISSOR_TEST)};
+  const inside=(m,f)=>{const x0=Math.max(0,Math.floor((bx[0]-m)*D)),y0=Math.max(0,Math.floor((bx[1]-m)*D)),x1=Math.min(w,Math.ceil((bx[2]+m)*D)),y1=Math.min(h,Math.ceil((bx[3]+m)*D));gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,h-y1,Math.max(1,x1-x0),Math.max(1,y1-y0));cut_=true;try{f()}finally{cut_=false;gl.disable(gl.SCISSOR_TEST)}};
   L.push(()=>{gl.disable(gl.BLEND);bx=Wd.map(t=>t.box||[0,0,W,H]).reduce((s,q)=>[Math.min(s[0],q[0]),Math.min(s[1],q[1]),Math.max(s[2],q[2]),Math.max(s[3],q[3])]);Cl.forEach((t,k)=>{t.size(w,h);inside(0,()=>pass(sort,t,Wd,q=>gl.uniform1i(q.k,k)))})});
   /* one row of shadows at five distances: pressed against the skin, at rest, and three times further off */
   [[.5,.5,.5],[.55,3.4*u,8*u],[9*u,12*u,17*u],[40*u,42*u,46*u],[92*u,94*u,96*u]].forEach((sig,i)=>{const dv=[1,1,3,8,16][i];
@@ -832,7 +840,7 @@ function swing(dt){
 
 /* ---------------- quiet and loud ---------------- */
 const G=[1,1,1,1],I=[0,0,0,0];let settled=false,since=9,fresh=true;
-function go(i){flush();if(mood.lent&&(i===0||!mood.gait()))mood.unlend();const from=cur;cur=i;hook('page',i,from);line_();settled=false;fresh=true;since=0;try{history.replaceState(null,'','#'+KEYS[i])}catch{}btns.forEach((b,k)=>b.setAttribute('aria-current',k===i))}
+function go(i){flush();if(i===0&&mood.stale){tattoo();sink();mood.stale=false}if(mood.lent&&(i===0||!mood.gait()))mood.unlend(0,i!==0&&!calm);const from=cur;cur=i;hook('page',i,from);line_();settled=false;fresh=true;since=0;try{history.replaceState(null,'','#'+KEYS[i])}catch{}btns.forEach((b,k)=>b.setAttribute('aria-current',k===i))}
 /* a word only stands still when the skin does. strike again before that and it stays away */
 function strike(x,y,f=1,to){
   if(to!==undefined)go(to);else fresh=!settled&&fresh;since=Math.min(since,.0);mood.heat=Math.min(1,mood.heat+.13*f);mood.idle=0;mood.taps.push([mood.clock,x,y,f]);if(mood.taps.length>24)mood.taps.shift();hook('struck',x,y,f);
@@ -847,6 +855,8 @@ function settle(dt){since+=dt;let mv=0;const mo=mood.gait&&mood.gait();
   arts.forEach((a,k)=>{const w=k===cur&&(mo?mo.ink:G[k]<.42)&&!(k===1&&mood.early)?1:0;I[k]+=(w-I[k])*(1-Math.exp(-dt*(w?mo?5:4.2:9)));if(Math.abs(w-I[k])<.004)I[k]=w;else mv+=.02;a.style.visibility=I[k]>.3&&!(mood.lent&&k===0)?'visible':'hidden'});
   return mv;
 }
+/* come in by another door and the letters have not walked to their places yet. they do it now, before anybody sees the hide */
+mood.stand=()=>{flush();mood.seated&&mood.seated();for(let i=0;i<240&&!(I[cur]>.99&&G[cur]<.01);i++)settle(1/60)};
 function skinned(to,alone,p){pass(p,to,[T.hide,T.sim,...Lv,T.ink,T.nav,T.back,T.behind,T.flesh,mood.pulled||T.pull,eM[3],T.meat],u=>{still_.bind(u);gl.uniform1f(u.time,mood.clock);gl.uniform1f(u.heat,mood.heat);gl.uniform1f(u.nvK,mood.navK??1);gl.uniform1f(u.alone,alone);hook('uniforms',u);gl.uniform2f(u.px,W,H);gl.uniform2f(u.c,.5+lamp.x,(tall?.60:.56)-lamp.y);gl.uniform2f(u.sw,-lamp.x*.16,lamp.y*.16);gl.uniform1f(u.dim,Math.max(0,lamp.dim*lamp.fl));gl.uniform4f(u.g,...G);gl.uniform4f(u.I,...I);gl.uniform4f(u.ul,...under);gl.uniform1f(u.D,D);gl.uniform3f(u.K,...KX.slice(0,3));gl.uniform4f(u.X,...KX.slice(3,7));gl.uniform3f(u.BL,...KX.slice(7))});}
 function draw(to=null,alone=0){if(mood.paint&&!alone){mood.paint();return}if(!to&&!alone&&mood.cover&&mood.cover())return;hook('predraw');
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.sim);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,gx,gy,0,gl.RGBA,gl.FLOAT,S);
@@ -1044,7 +1054,7 @@ for(const k of['pointerup','touchend','click','keydown'])addEventListener(k,()=>
 
 /* ---------------- hands ---------------- */
 addEventListener('pointerdown',e=>{if(e.button||e.target.closest('nav,a,button'))return;wake();if(mood.res)return;hand.down=true;hand.t=0;hand.x=hand.px=e.clientX;hand.y=hand.py=e.clientY;hand.x0=hand.x;hand.y0=hand.y;hand.far=0;hand.ready=settled;if(hookAny('down',e.clientX,e.clientY,e)){hand.down=false;return}strike(e.clientX,e.clientY)});
-addEventListener('pointermove',e=>{if(!e.buttons&&hand.down)lift();if(mood.res){if(mood.over){mood.over=false;mood.hx=mood.hy=-1;hook('leave')}return}mood.hv=Math.hypot(e.movementX||0,e.movementY||0);mood.hx=e.clientX;mood.hy=e.clientY;mood.over=true;mood.idle=0;hook('move',e.clientX,e.clientY,e);if(hand.down){hand.x=e.clientX;hand.y=e.clientY;hand.far=Math.max(hand.far,Math.hypot(hand.x-hand.x0,hand.y-hand.y0))}});
+addEventListener('pointermove',e=>{if(!e.buttons&&hand.down)lift(e);if(mood.res){if(mood.over){mood.over=false;mood.hx=mood.hy=-1;hook('leave')}return}mood.hv=Math.hypot(e.movementX||0,e.movementY||0);mood.hx=e.clientX;mood.hy=e.clientY;mood.over=true;mood.idle=0;hook('move',e.clientX,e.clientY,e);if(hand.down){hand.x=e.clientX;hand.y=e.clientY;hand.far=Math.max(hand.far,Math.hypot(hand.x-hand.x0,hand.y-hand.y0))}});
 document.addEventListener('pointerleave',()=>{mood.over=false;hook('leave')});
 /* let go of a stretched skin and it answers, softly */
 /* a tap turns the page. a hand that stays, or drags, is only touching */
@@ -1577,7 +1587,7 @@ function*veinsG(){const q=mood.veins(),w=cv.width,h=cv.height;if(q.done===w)retu
   const lay=(t,a)=>{t.size(w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(pipeP.p);gl.bindVertexArray(pvao);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.uniform2f(pipeP.u.px,W,H);gl.uniform1f(pipeP.u.D,D);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,a.length/8);gl.bindVertexArray(null);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND)};
   const S=small?.62:1,G_=(i,s,k,sig)=>{gl.disable(gl.BLEND);const y=out[i];tmp.size(w/k,h/k);y.size(w/k,h/k);const g=sig*S*D/k/3.3;pass(blur,tmp,[s],u=>gl.uniform2f(u.d,g/tmp.w,0));pass(blur,y,[tmp],u=>gl.uniform2f(u.d,0,g/y.h))};
   try{lay(vA,q.deep);G_(2,vA,2,6.);yield;lay(vB,q.fine);yield;G_(3,vB,2,7.);G_(0,vA,1,1.7);yield;G_(1,vB,1,.75);yield;gl.disable(gl.BLEND);veinT.size(w,h);pass(mixV,veinT,out);q.done=w}
-  finally{for(const t of[tmp,...out]){gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)}for(const t of[vA,vB])t.size(4,4)}}
+  finally{for(const t of[tmp,...out]){t.size(4,4);gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)}for(const t of[vA,vB])t.size(4,4)}}
 /* the flesh lies on top of the veins on one sheet, there is no room for another */
 const fk=()=>mood.openK>2?1:mood.openK,most=gl.getParameter(gl.MAX_TEXTURE_SIZE);let floors=2;
 function*bakeG(k,job){const w=cv.width,fl=k===1?3:2,h=Math.min(cv.height,most/fl|0);
@@ -1900,6 +1910,8 @@ const stretch=u=>{gl.uniform1f(u.mvon,moving?1:0);if(!moving)return;const v=zone
     for(let i=0;i<=KN;i++){const a=i/KN*L;while(j<KN-1&&Kc[j+1]<a)j++;const x0=Kc[j],x1=Kc[j+1],f=(a-x0)/Math.max(1e-3,x1-x0),s=a<Kc[0]?knot(k,0)+(a-Kc[0]):a>Kc[KN]?knot(k,KN)+(a-Kc[KN]):mix(knot(k,j),knot(k,j+1),f);Mv[i*4+k]=(s-a)/L}}
   gl.uniform4fv(u.mvk,Mv);gl.uniform4fv(u.mvm,Mm);gl.uniform1f(u.mvc,Cm[0]/(v?W:H))};
 mood.arrive=()=>{requestAnimationFrame(measure)};
+/* every letter where it belongs, at once: for who comes back to a hide that has not been looked at yet */
+mood.seated=()=>{if(moving){moving=false;seatIt()}soft=wait=false;t=9;hit=99;slack=0;A.fill(0);AV.fill(0)};
 MODS.push({
   build(){moving=false;seatIt();measure()},
   page(i,from){if(i===1&&from===1&&mood.openK>=0)return;if(from!==undefined&&from!==i&&zones[i].length&&!mood.paint&&!calm){if(came&&mood.away){mood.away();came=false}mood.morph(from,i>from?1:-1);requestAnimationFrame(measure);return}soft=moving=false;wait=false;t=0;hit=0;pick=-1;if(came&&mood.away){mood.away();came=false}const n=zones[i].length;for(let k=0;k<16;k++){A[k]=calm?0:k<n?1:0;AV[k]=0}requestAnimationFrame(measure)},
@@ -1945,7 +1957,8 @@ function dress(j,seen_){k=mood.openK=j;let old=null;if(seen_&&!calm){/* what was
   secs.forEach((s,i)=>{s.hidden=i!==j;s.classList.toggle('over',leaf>0)});list.hidden=j>=0;mood.drafted&&mood.drafted();I[1]=0;wide=j>=0?1:0;tattoo_(old);if(cur===1)mood.arrive()}
 let spare=null,home=null;
 function lend(){if(!home)home=[Wd[0],zones[0]];spare=spare||tex();const o=Wd[1];Wd[0]=o;Wd[1]=spare===o?home.x||(home.x=tex()):spare;zones[0]=zones[1];zones[1]=[];mood.swap&&mood.swap();I[0]=I[1];G[0]=G[1];G[1]=1;mood.lent=true;spare=o}
-mood.unlend=quiet=>{flush();if(!mood.lent)return;Wd[0]=home[0];zones[0]=home[1];home=null;mood.lent=false;G[0]=1;if(cur!==0)I[0]=0;if(!quiet){tattoo();sink()}};
+/* light: nobody sees the name of the first page from here, and all of it is about to be made again. it is only marked as not there */
+mood.stale=false;mood.unlend=(quiet,light)=>{flush();if(!mood.lent)return;Wd[0]=home[0];zones[0]=home[1];home=null;mood.lent=false;G[0]=1;if(cur!==0)I[0]=0;if(light)mood.stale=true;else if(!quiet){tattoo();sink();mood.stale=false}};
 const tattoo_=old=>{if(wide)spread();else{const[L,R]=seat(0),a=arts[1];a.style.left=L+'px';a.style.width=R-L+'px';a.style.top=floor_-a.offsetHeight+'px';textTop=lowHide}if(old){const[c,x]=old;write(x,arts[1],'#0f0');write(x,arts[2],'#00f');up(T.ink,c,1);label()}else tattoo();raise(1);sink();mask();wall()};
 /* the same, with nobody kept waiting: written on another sheet, a piece a frame, and all of it changed at one stroke */
 let inkB=null,navB=null;
@@ -1958,16 +1971,16 @@ function dressing(j,seen_,then){const wd=j>=0?1:0,Zn=[],peek=f=>{const w=wide;wi
     ()=>on(label),
     ()=>peek(()=>{const z=[zones[0],zones[1]];if(seen_)shelve();raise(1);Zn.push(zones[1]);zones[0]=z[0];zones[1]=z[1]}),
     ...sinks(),
-    ()=>{const a=T.ink,b=T.nav;T.ink=inkB;T.nav=navB;inkB=a;navB=b;nil(a);nil(b);under=un;mood.openK=j;wide=wd;
+    ()=>{const a=T.ink,b=T.nav;T.ink=inkB;T.nav=navB;inkB=a;navB=b;nil(a);nil(b);under=un;mood.stale=false;mood.openK=j;wide=wd;
       if(seen_){if(!mood.lent)home[1]=zones[0];zones[0]=zones[1];zones[1]=[];mood.swap&&mood.swap();I[0]=I[1];G[0]=G[1];G[1]=1;mood.lent=true}
       zones[1]=Zn[0];I[1]=0;line_();if(cur===1)mood.arrive();then&&then();still=0},
     ()=>mask(),()=>wall())}
 /* the word that was there keeps its cloth, and the new one gets another */
 function shelve(){if(!home)home=[Wd[0],zones[0]];spare=spare||tex();const o=Wd[1];Wd[0]=o;Wd[1]=spare===o?home.x||(home.x=tex()):spare;spare=o}
 function unlending(){inkB=inkB||tex(1);later(()=>{const[c,x]=sheet();x.globalCompositeOperation='lighter';['#f00','#0f0','#00f'].forEach((q,i)=>write(x,arts[i],q));upBox(inkB,c,round_(arts[0],arts[1],arts[2]),1);Wd[0]=home[0]},...sinks(),
-  ()=>{const a=T.ink;T.ink=inkB;inkB=a;nil(a);zones[0]=home[1];home=null;mood.lent=false;G[0]=1;if(cur!==0)I[0]=0;still=0})}
+  ()=>{const a=T.ink;T.ink=inkB;inkB=a;nil(a);zones[0]=home[1];mood.stale=false;home=null;mood.lent=false;G[0]=1;if(cur!==0)I[0]=0;still=0})}
 const url=j=>{try{history[j<0?'replaceState':'pushState'](null,'',j<0?'#'+KEYS[cur]:'#work/'+slugs[j])}catch{}};
-function show(j,x=W/2,y=H*.45,quiet,lf=0){const now_=next??k;if(j===now_&&lf===leaf||(j>=0&&cur!==1))return;const same=j===now_;if(same&&quiet)return;leaf=lf;mood.unlend();mood.putDown&&mood.putDown();const in_=j>2,was_=now_>2;next=j;t=calm?0:in_!==was_&&cur===1?-.42:(j>=0)!==!!wide?-.16:0;pj=calm||j<0||same||now_>=0&&(now_===1||now_>2)&&(j===1||j>2)?null:j;mood.black=in_?mood.black||{x,y}:null;mood.prepping=pj!==null;mood.soft=true;
+function show(j,x=W/2,y=H*.45,quiet,lf=0){const now_=next??k;if(j===now_&&lf===leaf||(j>=0&&cur!==1))return;const same=j===now_;if(same&&quiet)return;leaf=lf;mood.unlend(0,!calm&&cur!==0);mood.putDown&&mood.putDown();const in_=j>2,was_=now_>2;next=j;t=calm?0:in_!==was_&&cur===1?-.42:(j>=0)!==!!wide?-.16:0;pj=calm||j<0||same||now_>=0&&(now_===1||now_>2)&&(j===1||j>2)?null:j;mood.black=in_?mood.black||{x,y}:null;mood.prepping=pj!==null;mood.soft=true;
   strike(x,y,j<0||was_?.6:1);mood.soft=false;since=0;fresh=true;settled=false;
   if(j>=0&&now_>=0){mood.open=mood.open||{x,y};mood.heat=Math.min(mood.heat,.34);if(in_&&!was_)mood.turn=1}
   else if(j>=0){mood.open={x,y};mood.heat=Math.min(mood.heat,.34);mood.beats=2;mood.taut&&mood.taut(true);typeof Drum.prototype.creak==='function'&&say('creak',.75)}else{mood.open=null;mood.taut&&mood.taut(false)}
@@ -2313,7 +2326,7 @@ const warm=(k,cur,r)=>{if(m)return;R=r;gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0
   else if(k===3){CR.make();CR.draw(.8);RJ.make();RJ.draw(.4);RJ.draw(1.1)}
   else if(k===4){if(JC.done)JC.draw(2.6);look(lay_('racket'),0);if(cur.slug!=='sand'){const S=pageOf('sand');S.still();S.draw(null)}over([lay_('racket'),Q],1,maskP,u=>{gl.uniform1f(u.f,.5);gl.uniform1f(u.m,0)})}
 }finally{gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);SL=[]}};
-MODS.push({morph:{warm,
+MODS.push({morph:{warm,first(){init_()},
   /* called every frame while a page hangs still */
   idle(p,busy){if(m){if(!m.P||m.B!=='cotton'||m.to<0||m.t<.3)return;p=m.b}else if(p.slug!=='cotton')return;if(!mood.order||!R)return;mood.R0(R);if(CS.ok)return;CS.g||CS.ahead(p);busy||CS.some(4)},rest(){for(const t of[...Object.values(L_),S1,S2,Q,Mk,bl1,bl2,SH])t.w>4&&t.size(4,4)},get m(){return m},start:start_,step:step_,draw:draw_,
   /* the way back is the same way */
@@ -2385,6 +2398,9 @@ function cloth(){sized=W+'x'+H;
   con=[];const link=(a,b,k)=>{if(live_[a]&&live_[b])con.push(a,b,Math.hypot(O_[a*2]-O_[b*2],O_[a*2+1]-O_[b*2+1]),k)};
   for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){const a=j*cx+i;if(i<cx-1)link(a,a+1,1);if(j<cy-1)link(a,a+cx,1);if(i<cx-1&&j<cy-1){link(a,a+cx+1,.55);link(a+1,a+cx,.55)}if(i<cx-3)link(a,a+3,.10);if(j<cy-3)link(a,a+3*cx,.10)}
   con=new Float32Array(con);
+  /* the same numbers laid out so that they are quick to go through: it falls at full speed on a phone too */
+  {const n=con.length/4,l=[];ia_=new Int32Array(n*2);lk_=new Float32Array(n*2);for(let c=0;c<n;c++){ia_[c*2]=con[c*4]*4;ia_[c*2+1]=con[c*4+1]*4;lk_[c*2]=con[c*4+2];lk_[c*2+1]=con[c*4+3]*.5}
+  for(let a=0;a<cn;a++)if(live_[a])l.push(a);li_=new Int32Array(l);wa_=new Float64Array(l.length);wc_=new Float64Array(l.length);l.forEach((a,i)=>{const A=O_[a*2]*.011+O_[a*2+1]*.017,k=Math.sin(O_[a*2]*.023-O_[a*2+1]*.009+1.3)*120;wa_[i]=Math.sin(A)*k;wc_[i]=Math.cos(A)*k})}
   hp=HN.map(h=>{let b=-1,d=1e9;for(let a=0;a<cn;a++)if(live_[a]){const e=(O_[a*2]-h[0])**2+(O_[a*2+1]-h[1])**2;if(e<d){d=e;b=a}}return b});
   pins=new Map();holes.forEach((h,k)=>{const n=hp[k],p=pins.get(n)||{n,k:new Set(),x:O_[n*2],y:O_[n*2+1],z:0};p.k.add(k);pins.set(n,p)});
   gl.bindTexture(gl.TEXTURE_2D,posT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,cx,cy,0,gl.RGBA,gl.FLOAT,P);
@@ -2393,16 +2409,14 @@ function cloth(){sized=W+'x'+H;
 }
 const flatten=()=>{for(let a=0;a<cn;a++){P[a*4]=Q[a*3]=O_[a*2];P[a*4+1]=Q[a*3+1]=O_[a*2+1];P[a*4+2]=0;Q[a*3+2]=0}};
 let gust=0;
+let ia_,lk_,li_,wa_,wc_;
+function relax_(P,I,K,L){for(let c=0;c<L;c+=2){const a=I[c],b=I[c+1],ax=P[a],ay=P[a+1],az=P[a+2],bx=P[b],by=P[b+1],bz=P[b+2],x=bx-ax,y=by-ay,z=bz-az,d=Math.sqrt(x*x+y*y+z*z)||1e-4,f=(d-K[c])/d*K[c+1],X=x*f,Y=y*f,Z=z*f;P[a]=ax+X;P[a+1]=ay+Y;P[a+2]=az+Z;P[b]=bx-X;P[b+1]=by-Y;P[b+2]=bz-Z}}
 function drape(dt){
-  const n=Math.max(1,Math.round(dt*240)),h=dt/n,G=2500*H/815*h*h,dr=Math.exp(-h*.9),L=con.length;
-  for(let s=0;s<n;s++){gust+=h;
-    for(let a=0;a<cn;a++){if(!live_[a])continue;const p=a*4,q=a*3;for(let k=0;k<3;k++){const v=(P[p+k]-Q[q+k])*dr;Q[q+k]=P[p+k];P[p+k]+=v}P[p+1]+=G;
-      P[p+2]+=Math.sin(O_[a*2]*.011+O_[a*2+1]*.017+gust*2.1)*Math.sin(O_[a*2]*.023-O_[a*2+1]*.009+1.3)*120*h*h*(fallen||use>.2?14:3)}
-    for(let it=0;it<5;it++){
-      for(let c=0;c<L;c+=4){const a=con[c]*4,b=con[c+1]*4,l=con[c+2],k=con[c+3],x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],d=Math.sqrt(x*x+y*y+z*z)||1e-4,f=(d-l)/d*.5*k,X=x*f,Y=y*f,Z=z*f;P[a]+=X;P[a+1]+=Y;P[a+2]+=Z;P[b]-=X;P[b+1]-=Y;P[b+2]-=Z}
-      for(const p of pins.values())if(p.k.size){const a=p.n*4;P[a]=p.x;P[a+1]=p.y;P[a+2]=p.z}
-    }
-    for(let a=0;a<cn;a++)if(live_[a]){const p=a*4;if(P[p+2]<-70){P[p+2]=-70;Q[a*3]=mix(Q[a*3],P[p],.2);Q[a*3+1]=mix(Q[a*3+1],P[p+1],.05)}if(P[p+2]>340)P[p+2]=340}}
+  const n=Math.max(1,Math.round(dt*240)),h=dt/n,G=2500*H/815*h*h,dr=Math.exp(-h*.9),L=ia_.length,M=li_.length,p_=P,q_=Q,li=li_,wa=wa_,wc=wc_,w=h*h*(fallen||use>.2?14:3),hold=[];for(const p of pins.values())if(p.k.size)hold.push(p);
+  for(let s=0;s<n;s++){gust+=h;const sg=Math.sin(gust*2.1)*w,cg=Math.cos(gust*2.1)*w;
+    for(let i=0;i<M;i++){const a=li[i],p=a*4,q=a*3,x=p_[p],y=p_[p+1],z=p_[p+2],vx=(x-q_[q])*dr,vy=(y-q_[q+1])*dr,vz=(z-q_[q+2])*dr;q_[q]=x;q_[q+1]=y;q_[q+2]=z;p_[p]=x+vx;p_[p+1]=y+vy+G;p_[p+2]=z+vz+wa[i]*cg+wc[i]*sg}
+    for(let it=0;it<5;it++){relax_(p_,ia_,lk_,L);for(const p of hold){const a=p.n*4;p_[a]=p.x;p_[a+1]=p.y;p_[a+2]=p.z}}
+    for(let i=0;i<M;i++){const a=li[i],p=a*4,z=p_[p+2];if(z<-70){p_[p+2]=-70;q_[a*3]=mix(q_[a*3],p_[p],.2);q_[a*3+1]=mix(q_[a*3+1],p_[p+1],.05)}else if(z>340)p_[p+2]=340}}
 }
 /* past its edge the leather goes on a little, so the edge itself is never guessed at */
 function skirt(){let st=live_;for(let r=0;r<3;r++){const nw=st.slice();for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){const a=j*cx+i;if(st[a])continue;let X=0,Y=0,Z=0,k=0;for(const[u,w]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const I=i+u,J=j+w,I2=I+u,J2=J+w;if(I<0||J<0||I>=cx||J>=cy)continue;const b=J*cx+I;if(!st[b])continue;const ok=I2>=0&&J2>=0&&I2<cx&&J2<cy&&st[J2*cx+I2],c=ok?J2*cx+I2:b,f=u&&w?.5:1;X+=f*(ok?2*P[b*4]-P[c*4]:P[b*4]-u*dx_);Y+=f*(ok?2*P[b*4+1]-P[c*4+1]:P[b*4+1]-w*dy_);Z+=f*(ok?2*P[b*4+2]-P[c*4+2]:P[b*4+2]);k+=f}if(k){P[a*4]=X/k;P[a*4+1]=Y/k;P[a*4+2]=Z/k;nw[a]=1}}st=nw}
@@ -2447,12 +2461,14 @@ function turn(i){if(ph!=='page'||i<0||i>=PAGES.length)return;if(skin_&&skin_.t<1
 const mute_=()=>{cap.style.opacity=0;capT=9;said=false};let said=true;
 function land(){const p=PAGES[page];MO.stop();begun=true;try{history.replaceState(null,'','#loose/'+p.slug)}catch{}if(!said){dress();capT=.05;said=true}p.land&&p.land();const f=then_;then_=null;f&&f()}
 /* while nobody is asking for anything, get the others ready, a little at a time */
+/* while the jacket hangs there and nothing else can be chosen yet, the next pages are made ready, a little in every third frame */
+let ah_=0,an_=0;const ahead_=()=>{if(calm||ah_>2||an_++%3)return;const sandP=PAGES.find(p=>p.slug==='sand');if(!sandP)return;if(ah_===0){prep(PAGES.indexOf(sandP));ah_=1}else if(ah_===1){if(!sandP.soon(R_)){sz_.set(sandP,skz_());ah_=2}}else{MO.first();ah_=3}};
 let warm_=0,wt_=0,wf_=null;const ready_=(ms=2600)=>{clearTimeout(wt_);wt_=setTimeout(()=>{if(ph!=='page'||warm_>8)return;if(!begun||skin_||touch_!==null||MO.m||gone.length){ready_(900);return}wf_=()=>{const k=warm_++,o=PAGES.filter(p=>p!==PAGES[page]);if(k<o.length){prep(PAGES.indexOf(o[k]));size_(o[k])}else if(!calm)MO.warm(k-o.length,PAGES[page],R_);ready_(260)}},ms)};
 /* what only the change needed is let go of once it has changed. when it is over, all of it is */
 let tidy_=0;const tidy=()=>{tidy_=0;MO.rest();for(const p of PAGES)if(p.slug==='cotton'&&p!==PAGES[page])p.rest();snapT.size(4,4);jakT.size(4,4);maskT.size(4,4);layT.size(4,4);manM.size(4,4)},
  gone_=()=>{if(ph)return;tidy();for(const p of PAGES)p.rest&&p.rest();for(const t of[rback,roomT,shU,shT,rsA,rsB])t.size(4,4);nil(seamT.t);gl.bindRenderbuffer(gl.RENDERBUFFER,layZ);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,4,4);gl.bindRenderbuffer(gl.RENDERBUFFER,null);mood.rig.footless();seen_=0;sized='';sz_.clear();warm_=0};
 let R_={};
-function shut(quiet){if(!ph||ph==='up')return;if(MO.m&&!quiet){then_=()=>shut();MO.hurry();return}MO.stop();then_=null;box.classList.remove('on');const from=ph;if(!quiet)try{history.replaceState(null,'',home_())}catch{}
+function shut(quiet){if(!ph||ph==='up')return;if(MO.m&&!quiet){then_=()=>shut();MO.hurry();return}MO.stop();then_=null;box.classList.remove('on');const from=ph;mood.stand();if(!quiet)try{history.replaceState(null,'',home_())}catch{}
   if(calm){const p=PAGES[page];p&&p.leave&&(p.leave(),p.quiet&&p.quiet());ph='';over_();return}
   if(from==='page'&&begun){const p=PAGES[page];leaving_=p;}
   jDrop();TK.on=false;if(from==='cut'&&!order.at(-1).at)raise_(true);else drop__(leaving_);leaving_=null;begun=false}
@@ -2693,7 +2709,7 @@ function run_(dt){pt+=dt;hang(dt);const cords_=()=>{if(mood.hole){pull.redo();pu
     drape(dt);skirt();cords_();if(TK.on)takeStep(dt);
     if(e.at){const s=pt-e.at;if(s>.55&&!e.hit){e.hit=1;lsay('hit',.5,.95,1.2)}if(TK.on?TK.t>=5.02:s>1.1){if(TK.on)ph='took';else skip_()}}
     return 1}
-  if(ph==='took'){cords_();takeStep(dt);if(grip&&TK.t>=HOLD){const g=grip;grip=null;early_();touch_=g.id;PAGES[page].down&&PAGES[page].down(g.x,g.y,g.e)}else if(TK.t>=ENDS)done_();return 1}
+  if(ph==='took'){cords_();takeStep(dt);if(TK.t>HOLD)ahead_();if(grip&&TK.t>=HOLD){const g=grip;grip=null;early_();touch_=g.id;PAGES[page].down&&PAGES[page].down(g.x,g.y,g.e)}else if(TK.t>=ENDS)done_();return 1}
   const haul_=()=>{let all=true;for(const q of hauls){const v=clamp((pt-q.t)/q.d),e=1-Math.pow(1-v,2.6);q.p.x=mix(q.x0,q.x1,e);q.p.y=mix(q.y0,q.y1,e);q.p.z=Math.sin(v*3.14)*26;if(v<1)all=false;else if(!q.done){q.done=true;for(const k of q.p.k)for(const m of pull.byHole()[k]||[]){pull.jolt(m,small?50:110);Math.random()<.35&&pull.ping(m,RR(.1,.3))}}}
     for(const m of pull.main){const d=Math.hypot(m.bx-m.x,m.by-m.y)/m.L-1;m.s=d>.004?d*1.02:0}
     lsay('creak',all?0:.7);if(!all||back_<.10)drape(dt);let far=1e9;if(all){const k=1-Math.exp(-dt*(ph==='hang'?14:9));far=0;for(let a=0;a<cn;a++)if(live_[a])for(let i=0;i<3;i++){const t=i<2?O_[a*2+i]:0,d=t-P[a*4+i];far=Math.max(far,Math.abs(d));P[a*4+i]+=d*k;Q[a*3+i]=mix(Q[a*3+i],P[a*4+i],k)}back_+=dt}else back_=0;use=all?Math.max(0,use-dt*2):1;skirt();return far};
@@ -2746,8 +2762,8 @@ const footer=()=>Math.round(Math.max(small?96:104,box.querySelector('.foot').off
 const ready=new Set();function prep(i){const p=PAGES[i];if(p&&!ready.has(i)){ready.add(i);p.init&&p.init()}}
 mood.TRY.push(()=>{if(ph)return;snapT.size(8,8);draw(snapT,1);snapT.size(4,4)});mood.TRY.push(()=>prep(0));mood.dry(()=>roomP);mood.dry(()=>overP);
 mood.room=()=>roomT;
-const sz_=new Map(),size_=p=>{const k=[W,H,D,R_.x0,R_.y0,R_.x1,R_.y1].join();if(p.slug==='cotton'&&sz_.get(p)===k)return;sz_.set(p,k);p.size&&p.size(R_)};
-function resize_(){jDrop();sized='';sz_.clear();warm_=0;clearTimeout(wt_);if(ph)ready_();if(ph==='page'){const s=skin_||!begun;for(const g of gone)g.p.quiet&&g.p.quiet();gone=[];MO.stop();then_=null;said=true;skin_=null;mood.hole=null;light();size_(PAGES[page]);if(s)begin(page);else calm&&PAGES[page].still&&PAGES[page].still()}else if(ph==='cut'||ph==='took'){TK.on=false;mood.hole=null;light();begin(Math.max(0,next))}else if(ph==='up'){over_()}}
+const sz_=new Map(),skz_=()=>[W,H,D,R_.x0,R_.y0,R_.x1,R_.y1].join(),size_=p=>{const k=skz_();if(p.slug==='cotton'&&sz_.get(p)===k)return;sz_.set(p,k);p.size&&p.size(R_)};
+function resize_(){jDrop();ah_=an_=0;sized='';sz_.clear();warm_=0;clearTimeout(wt_);if(ph)ready_();if(ph==='page'){const s=skin_||!begun;for(const g of gone)g.p.quiet&&g.p.quiet();gone=[];MO.stop();then_=null;said=true;skin_=null;mood.hole=null;light();size_(PAGES[page]);if(s)begin(page);else calm&&PAGES[page].still&&PAGES[page].still()}else if(ph==='cut'||ph==='took'){TK.on=false;mood.hole=null;light();begin(Math.max(0,next))}else if(ph==='up'){over_()}}
 function dress(){const p=PAGES[page];cap.querySelector('h2').textContent=p.name;cap.querySelector('p').textContent=p.p;cap.style.opacity=calm?1:0;marks()}
 {const f=document.createElement('div');f.className='foot';cap.before(f);f.append(cap,bar);PAGES.length;}
 
@@ -3538,30 +3554,35 @@ void main(){vec3 col=texture(t0,v).rgb;vec2 p=vec2(v.x,1.-v.y)*px,q=p-of.xy-C;fl
 
 /* ---- the word, as places for grains to lie ---- */
 let knots_=[],ties=[],R0,tieK=1,rods=null,was_=null,plB,rodP,moved=false;
-function size(R){R0=R;const sm=small?.62:1,g=small?15:30;Pl={x0:R.x0+g,y0:R.y0+g,x1:R.x1-g,y1:R.y1-g};Pl.w=Pl.x1-Pl.x0;Pl.h=Pl.y1-Pl.y0;Pl.cx=(Pl.x0+Pl.x1)/2;Pl.cy=(Pl.y0+Pl.y1)/2;Pl.sm=sm;
+/* made ready in short pieces while something else is looked at, or all at once if it is wanted now. it is the same work in the same order */
+let sg_=null,sgk_='';const skey_=R=>[R.x0,R.y0,R.x1,R.y1,W,H,D].join();
+function size(R){if(!(sg_&&sgk_===skey_(R)))sg_=sizing(R);sgk_='';const g=sg_;sg_=null;while(!g.next().done);}
+/* true while there is more to do */
+function soon(R){if(!sg_||sgk_!==skey_(R)){sg_=sizing(R);sgk_=skey_(R)}if(sg_.next().done){sg_=null;sgk_='';return false}return true}
+function*sizing(R){R0=R;const sm=small?.62:1,g=small?15:30;Pl={x0:R.x0+g,y0:R.y0+g,x1:R.x1-g,y1:R.y1-g};Pl.w=Pl.x1-Pl.x0;Pl.h=Pl.y1-Pl.y0;Pl.cx=(Pl.x0+Pl.x1)/2;Pl.cy=(Pl.y0+Pl.y1)/2;Pl.sm=sm;
   const k=[R.x0,R.y0,R.x1,R.y1].map(Math.round).join()+W+'x'+H,same=k===key_s;
-  if(!same){key_s=k;seed=97;
+  if(!same){key_s='';seed=97;
     const inn=small?8:13,sp=Math.max(small?74:132,(Pl.w+Pl.h)/22);ties=[];const put=(x,y,s)=>ties.push([x,y,s]),nx_=Math.max(2,Math.round(Pl.w/sp)),ny_=Math.max(2,Math.round(Pl.h/sp));
     NR=Math.min(20,Math.round(Pl.w/(small?42:76)));LOW=(small?9:15);bars_();for(let i=0;i<NR;i++)put(Pl.x0+Pl.w/NR*(i+.5),Pl.y0+inn,0);for(let i=0;i<=nx_;i++)put(mix(Pl.x0+inn*1.5,Pl.x1-inn*1.5,i/nx_),Pl.y1-inn,2);for(let i=1;i<ny_;i++){const y=mix(Pl.y0+inn*1.5,Pl.y1-inn*1.5,i/ny_);put(Pl.x0+inn,y,3);put(Pl.x1-inn,y,1)}
-    ties=ties.map((t,i)=>[...t,{e:rr(-1,1)*(t[2]%2?18:t[2]?22:9)*sm,w:rr(1.75,2.4),tone:rr(.82,1.08),f:i*2.9+5,n:3+(rr(0,2)|0),i}]);chart()}
+    ties=ties.map((t,i)=>[...t,{e:rr(-1,1)*(t[2]%2?18:t[2]?22:9)*sm,w:rr(1.75,2.4),tone:rr(.82,1.08),f:i*2.9+5,n:3+(rr(0,2)|0),i}]);yield;chart();yield}
   if(cv.width+k!==kd){kd=cv.width+k;plT.size(cv.width,cv.height);pass(plateP,plT,[],u=>{gl.uniform2f(u.px,W,H);gl.uniform4f(u.R,Pl.x0,Pl.y0,Pl.x1,Pl.y1);gl.uniform1f(u.rr,small?5:8);gl.uniform1f(u.sm,sm);gl.uniform4fv(u.bolt,new Float32Array(ties.slice(0,48).flatMap(t=>[t[0],t[1],0,0])));gl.uniform1i(u.nb,Math.min(48,ties.length));gl.uniform1f(u.nr,NR)});
-    Dn.size(W/1.5,H/1.5);Du.size(W/1.5,H/1.5)}
-  if(!same){lay();plain()}else heap()}
-function lay(){
+    Dn.size(W/1.5,H/1.5);Du.size(W/1.5,H/1.5);yield}
+  if(!same){yield*lay();yield;plain();key_s=k}else heap()}
+function*lay(){
   const area=Pl.w*Pl.h;N_=Math.round(clamp(area*(small?.34:.21),60000,235000));
   const c=document.createElement('canvas');c.width=Math.round(W);c.height=Math.round(H);const x=c.getContext('2d',{willReadFrequently:true});x.font=BIG;x.textBaseline='alphabetic';
   const T='₹24L+',G=[...T].map(ch=>{const m=ink(x,ch);return{ch,l:m.l,w:m.w}}),gap=26,tot=G.reduce((s,g,i)=>s+g.w+(i?gap:0),0),cap=x.measureText('0').actualBoundingBoxAscent,des=Math.max(0,x.measureText(T).actualBoundingBoxDescent);
   const L=tall?Pl.h:Pl.w,B=tall?Pl.w:Pl.h,fx=L*(tall?.88:.865)/tot,fy=Math.min(B*(tall?.72:.67)/cap,fx*2.1,B*.86/(cap+des)),X=Math.min(fx,fy*1.85);
   x.translate(Pl.cx,Pl.cy);if(tall)x.rotate(Math.PI/2);x.fillStyle='#fff';let u=-tot*X/2;for(const g of G){x.save();x.translate(u,(cap-des*(small?.8:.35))*fy/2);x.scale(X,fy);x.fillText(g.ch,g.l,0);x.restore();u+=(g.w+gap)*X}
-  const d=x.getImageData(0,0,c.width,c.height).data,cells=[],sum=[],cw=c.width,ch=c.height;let M=new Float32Array(cw*ch),M2=new Float32Array(cw*ch);for(let i=0;i<M.length;i++)M[i]=d[i*4+3]/255;
-  const box=(A,B,n,m,st,sk,r)=>{for(let j=0;j<m;j++){let o=j*sk,q=0;for(let i=-r;i<n;i++){if(i+r<n)q+=A[o+(i+r)*st];if(i-r-1>=0)q-=A[o+(i-r-1)*st];if(i>=0)B[o+i*st]=q/(2*r+1)}}},br=Math.max(3,Math.round(fy*(small?26:24)));for(let k=0;k<2;k++){box(M,M2,cw,ch,1,cw,br);box(M2,M,ch,cw,cw,1,br)}
+  yield;const d=x.getImageData(0,0,c.width,c.height).data,cells=[],sum=[],cw=c.width,ch=c.height;let M=new Float32Array(cw*ch),M2=new Float32Array(cw*ch);for(let i=0;i<M.length;i++)M[i]=d[i*4+3]/255;
+  const box=(A,B,n,m,st,sk,r)=>{for(let j=0;j<m;j++){let o=j*sk,q=0;for(let i=-r;i<n;i++){if(i+r<n)q+=A[o+(i+r)*st];if(i-r-1>=0)q-=A[o+(i-r-1)*st];if(i>=0)B[o+i*st]=q/(2*r+1)}}},br=Math.max(3,Math.round(fy*(small?26:24)));yield;for(let k=0;k<2;k++){box(M,M2,cw,ch,1,cw,br);yield;box(M2,M,ch,cw,cw,1,br);yield}
   /* it was poured, so it is deep down the middle, thin at the edge, and never quite even */
   let tw=0;const dr=(x,y)=>.5+.22*Math.sin(x*.021+1.7*Math.sin(y*.013+.8))+.18*Math.sin(y*.031-x*.017+1.3*Math.sin(x*.011))+.12*Math.sin(x*.067+y*.049);
-  for(let j=0,k=0;j<ch;j++)for(let i=0;i<cw;i++,k++)if(d[k*4+3]>127){const e=smooth(.42,1,M[k]);tw+=.72+e*(.55+1.0*dr(i,j))+.18*dr(i*3,j*3);cells.push(k);sum.push(tw)}
+  for(let j=0,k=0;j<ch;j++){if(j&&j%240===0)yield;for(let i=0;i<cw;i++,k++)if(d[k*4+3]>127){const e=smooth(.42,1,M[k]);tw+=.72+e*(.55+1.0*dr(i,j))+.18*dr(i*3,j*3);cells.push(k);sum.push(tw)}}yield;
   word_=cells.length;gs=clamp(Math.sqrt(word_*1.18/N_*1.273)*1.02,.95,2.6);
-  const S=new Float32Array(N_*4),n=cells.length,R=Math.random;let ci=0;for(let i=0;i<N_;i++){const o=i*4,q=R(),wt=(i+R())/N_*tw;while(ci<n-1&&sum[ci]<wt)ci++;while(ci>0&&sum[ci-1]>wt)ci--;let k=cells[ci],X=k%c.width+R(),Y=(k/c.width|0)+R();
+  const S=new Float32Array(N_*4),n=cells.length,R=Math.random;let ci=0;for(let i=0;i<N_;i++){if(i&&i%50000===0)yield;const o=i*4,q=R(),wt=(i+R())/N_*tw;while(ci<n-1&&sum[ci]<wt)ci++;while(ci>0&&sum[ci-1]>wt)ci--;let k=cells[ci],X=k%c.width+R(),Y=(k/c.width|0)+R();
     if(q<.008){X=mix(Pl.x0+8,Pl.x1-8,R());Y=mix(Pl.y0+8,Pl.y1-8,R())}else if(q<.080){const t=R()*6.283,r=-Math.log(R()+1e-4)*(small?2.2:3.6)*(R()<.06?5:1);X+=Math.cos(t)*r;Y+=Math.sin(t)*r}
-    S[o]=clamp(X,Pl.x0+5,Pl.x1-5);S[o+1]=clamp(Y,Pl.y0+5,Pl.y1-5);S[o+2]=R();S[o+3]=R()}
+    S[o]=clamp(X,Pl.x0+5,Pl.x1-5);S[o+1]=clamp(Y,Pl.y0+5,Pl.y1-5);S[o+2]=R();S[o+3]=R()}yield;
   home_=S;gl.bindBuffer(gl.ARRAY_BUFFER,seedB);gl.bufferData(gl.ARRAY_BUFFER,S,gl.STATIC_DRAW);for(const b of buf){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,N_*32,gl.DYNAMIC_COPY)}gl.bindBuffer(gl.ARRAY_BUFFER,null)}
 const write_=f=>{const A=new Float32Array(N_*8);for(let i=0;i<N_;i++)f(A,i*8,i*4);gl.bindBuffer(gl.ARRAY_BUFFER,buf[cur_]);gl.bufferSubData(gl.ARRAY_BUFFER,0,A);gl.bindBuffer(gl.ARRAY_BUFFER,null)};
 function plain(){loose_();state='rest';off=[0,0,0];cordsOn=true;amp=ampT=0;knocks=[];ring_=null;seg=null;stir=seat_=0;write_((A,o,h)=>{A[o]=home_[h];A[o+1]=home_[h+1]});stringUp();heap();act=0}
@@ -3732,7 +3753,7 @@ function gather(L,B,Q,T){const cur=new Float32Array(N_*8);gl.bindBuffer(gl.ARRAY
       off=FL?FL.off:[t<T.c1?Math.sin(t*95)*1.2*(small?.6:1)*smooth(T.c1,T.c1-.2,t):0,0,0];stringUp();scrape(t<T.c1?.5*Math.sin(t/T.c1*3.14):0);if(t>=T.end){scrape(0);return'gone'}}};
   knocks=homeward(0,.7).map(([t,k])=>[T.k0+t*T.kd,k]);stringUp()}
 const touch_s=(x,y)=>x>Pl.x0&&x<Pl.x1&&y>Pl.y0&&y<Pl.y1;
-PAGES.push({slug:'sand',name:'Sand',p:'Two college clubs I helped run brought in ₹24L+.',init,size,rest(){if(!Dn)return;kd='';for(const t of[Dn,Du,plT,plB])t&&t.size(4,4)},
+PAGES.push({slug:'sand',name:'Sand',p:'Two college clubs I helped run brought in ₹24L+.',init,size,soon,rest(){if(!Dn)return;kd='';for(const t of[Dn,Du,plT,plB])t&&t.size(4,4)},
   enter(){loose_();tt=0;state='in';hot=0;act=2.2;amp=ampT=0;press=null;ring_=seg=last_=null;away_=true;stir=.3;cordsOn=true;off=[0,0,0];since_=0;tieK=0;rods=mkRods();const S=SHUT()-.22;
     /* three handfuls, from above the frame: each leaves the hand as a fist and opens on the way down */
     const R=Math.random,G=()=>R()+R()+R()-1.5,hd=tall?[[.2,-.05],[1.1,.3],[-.1,.62]]:[[.10,-.16],[.62,-.22],[1.06,.10]],at_=tall?[[.45,.2],[.55,.5],[.48,.8]]:[[.22,.5],[.55,.48],[.82,.52]],U=Math.max(Pl.w,Pl.h),put=(a,b,m,s)=>{for(let i=0;i<6;i++){const q=m+G()*s*(R()<.12?1.8:1);if(q>.012&&q<.988)return mix(a,b,q)}return mix(a,b,.02+.96*R())};
